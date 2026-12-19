@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Chat | VRFS Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/chat.css">
+</head>
+<body>
+  <div class="stadium" aria-hidden="true">
+    <div class="beam beam--left"></div>
+    <div class="beam beam--right"></div>
+  </div>
+
+  <main class="page">
+    <header class="hero">
+      <a class="lookup-brand" href="/">
+        <img src="/assets/img/vrfs-logo.png" alt="VRFS">
+        <span>HUB</span>
+      </a>
+      <h1 class="logo"><span>Live Chat</span></h1>
+      <p class="tagline">Talk to other VRFS players in real time.</p>
+      <nav class="feature-nav" aria-label="Main">
+        <a class="feature-nav__link" href="/">Hub</a>
+        <a class="feature-nav__link" href="/lookup">Player lookup</a>
+        <a class="feature-nav__link" href="/locker">Locker checker</a>
+        <a class="feature-nav__link feature-nav__link--active" href="/chat" aria-current="page">Live chat</a>
+      </nav>
+    </header>
+
+    <section class="panel chat" aria-labelledby="chat-title">
+      <div class="chat__bar">
+        <h2 class="panel__title" id="chat-title">Chat room</h2>
+        <span class="chat__online" id="online">Connecting…</span>
+      </div>
+
+      <ol class="chat__messages" id="messages" aria-live="polite" aria-label="Messages"></ol>
+
+      <p class="status status--error" id="status" role="status" hidden></p>
+
+      <form class="chat__form" id="form" autocomplete="off">
+        <input class="chat__input" id="input" type="text" maxlength="300" placeholder="Connecting…" aria-label="Your message" disabled>
+        <button class="chat__send" id="send" type="submit" disabled>Send</button>
+      </form>
+
+      <p class="chat__login" id="login-note" hidden>
+        You need to be logged in to chat. <a href="/login">Log in</a> with your player ID, then come back here.
+      </p>
+    </section>
+  </main>
+
+  <footer class="credit">VRFS Hub</footer>
+
+  <script src="/chat.js"></script>
+</body>
+</html>
