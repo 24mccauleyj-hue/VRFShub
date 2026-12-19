@@ -188,7 +188,10 @@ module.exports = async function handleBadges(request, response, url) {
   if (route === '/api/owner/login') {
     if (method !== 'POST') return sendJson(response, 405, { error: 'Use POST.' }), true;
 
-    const who = request.socket.remoteAddress || 'unknown';
+      const forwarded = request.headers['x-forwarded-for'];
+    const who = (typeof forwarded === 'string' && forwarded.trim())
+      ? forwarded.split(',')[0].trim().slice(0, 64)
+      : (request.socket.remoteAddress || 'unknown');
     const now = Date.now();
     let record = attempts.get(who);
     if (!record || record.resetAt <= now) record = { count: 0, resetAt: now + ATTEMPT_WINDOW_MS };
