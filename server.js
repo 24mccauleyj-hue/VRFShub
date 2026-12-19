@@ -4,7 +4,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const handleBadges = require('./badges-api');
 
-const HOST = '127.0.0.1';
+// 0.0.0.0 lets Render (and other hosts) reach the server. Render sets PORT for you.
+const HOST = '0.0.0.0';
 const PORT = Number(process.env.PORT) || 3000;
 const API_URL = process.env.VRFS_API_URL || 'https://vrfs.sebyplay.xyz/lockerchecker/api.php';
 const PROJECT_DIR = __dirname;
@@ -146,6 +147,10 @@ async function proxyAvatarDownload(response, uid) {
    memory: restarting the server logs everyone out. Passwords are saved
    (hashed with scrypt, never as plain text) in data/accounts.json, so they
    survive restarts.
+
+   On Render the disk is wiped on every deploy unless you add a persistent
+   disk. If you add one, set the ACCOUNTS_FILE environment variable to a path
+   on that disk, for example /var/data/accounts.json.
    ========================================================================== */
 
 const CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // no I or O (look like 1 and 0)
@@ -244,11 +249,25 @@ function parseCookies(header = '') {
 }
 
 function cookieHeader(name, value, maxAgeSeconds) {
-  return `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}`;
+  // Secure is added when the site is served over https (Render does this).
+  const secure = process.env.RENDER ? '; Secure' : '';
+  return `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`;
 }
 
 function clearCookie(name) {
   return cookieHeader(name, '', 0);
+}
+
+/**
+ * The visitor's real IP. Behind Render's proxy, socket.remoteAddress is the
+ * proxy itself, so the first address in X-Forwarded-For is used instead.
+ */
+function getClientIp(request) {
+  const forwarded = request.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim().slice(0, 64);
+  }
+  return request.socket.remoteAddress || 'unknown';
 }
 
 /** Browsers send Origin on POST. Refuse requests that come from another site. */
@@ -466,7 +485,7 @@ async function handleLoginStart(request, response) {
   const uid = String(payload?.uid || '');
   if (!/^\d{1,20}$/.test(uid)) return sendJson(response, 400, { error: 'Enter a numeric player ID.' });
 
-  const wait = startLimitWait(request.socket.remoteAddress || 'unknown');
+  const wait = startLimitWait(getClientIp(request));
   if (wait) {
     return sendJson(response, 429, { error: 'Too many login attempts. Please try again in a few minutes.', retryAfter: wait }, { 'Retry-After': String(wait) });
   }
@@ -567,7 +586,7 @@ async function handlePasswordLogin(request, response) {
   if (!/^\d{1,20}$/.test(uid)) return sendJson(response, 400, { ok: false, error: 'Enter a numeric player ID.' });
   if (!password || password.length > PASSWORD_MAX) return sendJson(response, 400, { ok: false, error: 'Enter your password.' });
 
-  const wait = passwordLimitWait(request.socket.remoteAddress || 'unknown', uid);
+  const wait = passwordLimitWait(getClientIp(request), uid);
   if (wait) {
     return sendJson(response, 429, { ok: false, error: 'Too many password tries. Please wait a few minutes and try again, or use the VR code.', retryAfter: wait }, { 'Retry-After': String(wait) });
   }
@@ -625,7 +644,7 @@ async function handleSetPassword(request, response) {
   const uid = String(session.user.uid);
 
   if (accounts[uid] && session.method !== 'vr') {
-    const wait = passwordLimitWait(request.socket.remoteAddress || 'unknown', uid);
+    const wait = passwordLimitWait(getClientIp(request), uid);
     if (wait) return sendJson(response, 429, { ok: false, error: 'Too many tries. Please wait a few minutes.', retryAfter: wait }, { 'Retry-After': String(wait) });
     if (!current) return sendJson(response, 403, { ok: false, error: 'Enter your current password.' });
     let same = false;
@@ -665,7 +684,7 @@ async function handleSetPassword(request, response) {
 /* ---------- Server ---------- */
 
 const server = http.createServer(async (request, response) => {
-  const requestUrl = new URL(request.url, `http://${HOST}:${PORT}`);
+  const requestUrl = new URL(request.url, `http://${request.headers.host || `localhost:${PORT}`}`);
 
   // Badges + owner dashboard API (see badges-api.js)
   if (await handleBadges(request, response, requestUrl)) return;
@@ -760,6 +779,5 @@ const server = http.createServer(async (request, response) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`VRFS Zone is running at http://localhost:${PORT}`);
-  console.log('Keep this terminal open while using the site. Press Ctrl+C to stop.');
+  console.log(`VRFS Hub is running on port ${PORT}`);
 });
