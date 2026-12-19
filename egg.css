@@ -1,0 +1,62 @@
+/* Easter egg: @aless_ string hanging from the VRFS logo */
+.hub-brand .logo-egg {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+.hub-brand .logo-egg img { display: block; }
+
+/* hidden by default */
+.hub-brand .logo-egg .egg-string {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 2px;
+  height: 0;
+  margin: 0 0 0 -1px;
+  padding: 0;
+  display: block;
+  visibility: hidden;
+  background: linear-gradient(to bottom, rgba(255,255,255,.2), rgba(255,255,255,.75));
+  pointer-events: none;
+  z-index: 50;
+  /* leaving: shoots back up fast, then hides */
+  transition: height .16s cubic-bezier(.5, 0, 1, .5), visibility 0s .16s;
+}
+
+.hub-brand .logo-egg .egg-tag {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: block;
+  padding: .3rem .7rem;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 8px;
+  background: rgba(20,20,23,.95);
+  color: #fff;
+  font: 600 .8rem/1 "Inter", system-ui, sans-serif;
+  letter-spacing: .02em;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .1s, visibility 0s .1s;
+}
+
+/* only on hover: string drops with a little bounce */
+.hub-brand .logo-egg:hover .egg-string {
+  height: 56px;
+  visibility: visible;
+  transition: height .6s cubic-bezier(.34, 1.56, .64, 1), visibility 0s;
+}
+.hub-brand .logo-egg:hover .egg-tag {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity .2s .15s, visibility 0s .15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-brand .logo-egg .egg-string,
+  .hub-brand .logo-egg .egg-tag { transition-duration: .001ms !important; }
+}

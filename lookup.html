@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Look up a VRFS player by ID with VRFS Hub.">
+  <title>Player Lookup · VRFS Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Decorative stadium background -->
+  <div class="stadium" aria-hidden="true">
+    <div class="beam beam--left"></div>
+    <div class="beam beam--right"></div>
+    <div class="pitch">
+      <div class="pitch__circle"></div>
+      <div class="pitch__line"></div>
+    </div>
+  </div>
+
+  <main class="page">
+    <header class="hero">
+      <a class="lookup-brand" href="index.html"><img src="assets/img/vrfs-logo.png" alt="VRFS"><span>HUB</span></a>
+      <span class="ball" aria-hidden="true"></span>
+      <h1 class="logo">Player <span>Lookup</span></h1>
+      <p class="tagline">Drop in a player ID. Meet the player.</p>
+      <nav class="feature-nav" aria-label="VRFS Hub tools">
+        <a class="feature-nav__link" href="index.html">VRFS Hub</a>
+        <a class="feature-nav__link feature-nav__link--active" href="lookup.html" aria-current="page">Player lookup</a>
+        <a class="feature-nav__link" href="locker.html">Locker checker</a>
+      </nav>
+    </header>
+
+    <section class="panel" aria-labelledby="lookup-title">
+      <h2 id="lookup-title" class="panel__title">Player lookup</h2>
+
+      <form id="lookup-form" class="search" novalidate>
+        <label class="search__label" for="player-id">Player ID</label>
+        <div class="search__row">
+          <input
+            id="player-id"
+            name="player-id"
+            class="search__input"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="e.g. 123456789"
+            aria-describedby="search-hint status"
+          >
+          <button id="search-btn" class="search__btn" type="submit">
+            <span class="search__btn-text">Look up</span>
+            <span class="search__btn-spinner" aria-hidden="true"></span>
+          </button>
+        </div>
+        <p id="search-hint" class="search__hint">Numbers only. Usernames aren't supported.</p>
+      </form>
+
+      <!-- Friendly messages: loading, errors and results announcements -->
+      <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+
+      <!-- Player result card -->
+      <article id="player-card" class="card" hidden aria-label="Player result">
+        <div class="card__portrait">
+          <div class="card__avatar-wrap">
+            <img id="player-avatar" class="card__avatar" alt="" width="160" height="160">
+            <div id="avatar-fallback" class="card__avatar-fallback" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/>
+              </svg>
+            </div>
+          </div>
+          <div id="avatar-actions" class="card__avatar-actions" hidden>
+            <button id="view-avatar" class="card__avatar-action" type="button">Full size</button>
+            <a id="download-avatar" class="card__avatar-action" href="#">Download</a>
+          </div>
+        </div>
+        <div class="card__body">
+          <p class="card__eyebrow">Player</p>
+          <h3 id="player-username" class="card__username"></h3>
+          <p class="card__id">ID <span id="player-uid"></span></p>
+          <p id="avatar-note" class="card__note" hidden>We couldn't load this player's picture, but their details are above.</p>
+        </div>
+      </article>
+
+      <dialog id="avatar-dialog" class="avatar-dialog" aria-label="Full-size profile picture">
+        <button id="close-avatar" class="avatar-dialog__close" type="button" aria-label="Close full-size picture">×</button>
+        <img id="avatar-preview" class="avatar-dialog__image" alt="">
+      </dialog>
+    </section>
+  </main>
+
+  <footer class="credit">Made - Hodgy - The website is VC (part)</footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

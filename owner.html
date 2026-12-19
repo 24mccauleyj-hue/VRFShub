@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#090909">
+  <meta name="robots" content="noindex">
+  <title>Owner dashboard · VRFS Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="hub.css">
+  <link rel="stylesheet" href="login.css">
+  <link rel="stylesheet" href="owner.css">
+  <script src="hub.js" defer></script>
+  <script src="account.js" defer></script>
+  <script src="owner.js" defer></script>
+</head>
+<body class="hub-body">
+  <div class="hub-topline"><div class="hub-shell"><span>VRFS COMMUNITY TOOLS</span><span>OWNER AREA <i aria-hidden="true">●</i></span></div></div>
+
+  <header class="hub-header hub-shell">
+    <a class="hub-brand" href="index.html" aria-label="VRFS Hub home">
+      <img src="assets/img/vrfs-logo.png" alt="VRFS">
+      <span class="hub-brand__hub">HUB</span>
+    </a>
+    <nav class="hub-nav" aria-label="Main navigation">
+      <a href="index.html#tools">Tools</a>
+      <a href="lookup.html">Player lookup</a>
+      <a href="locker.html">Locker checker</a>
+    </nav>
+  </header>
+
+  <main class="hub-shell hub-main owner-main">
+
+    <!-- Shown to anyone who isn't the owner -->
+    <section id="owner-gate" class="owner-card owner-gate">
+      <h1 class="owner-title">Owner dashboard</h1>
+      <p id="owner-gate-text" class="owner-muted">Checking access…</p>
+      <form id="pw-form" class="owner-form owner-pw" hidden novalidate>
+        <label class="login-label" for="pw-input">Owner password</label>
+        <div class="login-row">
+          <input id="pw-input" class="login-input" type="password" autocomplete="current-password" spellcheck="false">
+          <button id="pw-submit" class="login-btn" type="submit">
+            <span class="login-btn__text">Unlock</span>
+            <span class="login-btn__spinner" aria-hidden="true"></span>
+          </button>
+        </div>
+        <p id="pw-status" class="login-status login-status--error" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <!-- Shown to the owner only -->
+    <div id="owner-app" hidden>
+      <div class="owner-head">
+        <p class="hub-kicker"><span class="kicker-bar"></span> OWNER ONLY</p>
+        <h1 class="owner-title">Badge <em>dashboard.</em></h1>
+        <p class="owner-muted">Give badges to a player ID. They're saved on the server until you remove them.</p>
+        <button id="owner-logout" class="owner-remove-all owner-lock" type="button">Lock dashboard</button>
+      </div>
+
+      <section class="owner-card" aria-label="Give badges">
+        <h2 class="owner-h2">Give badges</h2>
+        <form id="give-form" class="owner-form" novalidate>
+          <label class="login-label" for="give-id">Player ID</label>
+          <input id="give-id" class="login-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="e.g. 123456789">
+
+          <p class="login-label owner-label-gap">Badges</p>
+          <div class="owner-picks">
+            <label class="owner-pick">
+              <input type="checkbox" name="badge" value="dev">
+              <img src="assets/img/badges/dev.png" alt="" width="28" height="28">
+              <span>Developer</span>
+            </label>
+            <label class="owner-pick">
+              <input type="checkbox" name="badge" value="verified">
+              <img src="assets/img/badges/verified.png" alt="" width="28" height="28">
+              <span>Verified</span>
+            </label>
+            <label class="owner-pick">
+              <input type="checkbox" name="badge" value="beta">
+              <img src="assets/img/badges/beta.png" alt="" width="28" height="28">
+              <span>Beta</span>
+            </label>
+          </div>
+
+          <div class="login-actions">
+            <button id="give-submit" class="login-btn" type="submit">
+              <span class="login-btn__text">Give badges</span>
+              <span class="login-btn__spinner" aria-hidden="true"></span>
+            </button>
+          </div>
+        </form>
+        <p id="owner-status" class="login-status" role="status" aria-live="polite" hidden></p>
+      </section>
+
+      <section class="owner-card" aria-label="Players with badges">
+        <div class="owner-list-top">
+          <h2 class="owner-h2">Players with badges <span id="owner-count" class="owner-count">0</span></h2>
+          <input id="owner-search" class="login-input owner-search" type="search" placeholder="Search name or ID" autocomplete="off" spellcheck="false">
+        </div>
+        <ul id="owner-list" class="owner-list"></ul>
+        <p id="owner-empty" class="owner-muted owner-empty" hidden>No one has a badge yet.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
