@@ -1,450 +1,223 @@
-/* ==========================================================================
-   VRFS Hub — log in / create account / log in with VRFS
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="Log in to VRFS Hub with a username and password, or with your VRFS player ID.">
+  <title>Log in · VRFS Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="hub.css">
+  <link rel="stylesheet" href="login.css">
+  <link rel="stylesheet" href="login-extra.css">
+  <script src="hub.js" defer></script>
+  <script src="account.js" defer></script>
+  <script src="badges.js" defer></script>
+  <script src="login.js" defer></script>
+</head>
+<body class="hub-body">
+  <div class="hub-topline"><div class="hub-shell"><span>VRFS COMMUNITY TOOLS</span><span>EST. FOR MATCHDAY <i aria-hidden="true">●</i></span></div></div>
 
-   1. Username + password (the VRFS ID only picks the profile picture).
-   2. VRFS login: type your player ID, confirm it's you, get a one-time code,
-      set it as your VRFS username, press Check. The server does the checking.
-   ========================================================================== */
+  <header class="hub-header hub-shell">
+    <a class="hub-brand" href="index.html" aria-label="VRFS Hub home">
+      <img src="assets/img/vrfs-logo.png" alt="VRFS">
+      <span class="hub-brand__hub">HUB</span>
+    </a>
+    <nav class="hub-nav" aria-label="Main navigation">
+      <a href="index.html#tools">Tools</a>
+      <a href="lookup.html">Player lookup</a>
+      <a href="locker.html">Locker checker</a>
+    </nav>
+    <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="false">
+      <svg class="sound-icon sound-icon--off" viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m17 9 5 6m0-6-5 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <svg class="sound-icon sound-icon--on" viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 9a5 5 0 0 1 0 6m2.5-8.5a8.5 8.5 0 0 1 0 11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <span id="sound-label">SOUND OFF</span>
+    </button>
+  </header>
 
-(() => {
-  "use strict";
+  <main class="hub-shell hub-main login-main">
+    <div class="login-shell">
+      <div class="login-head" data-reveal>
+        <p class="hub-kicker"><span class="kicker-bar"></span> YOUR HUB ACCOUNT</p>
+        <h1 class="login-title">Log in <em>to the hub.</em></h1>
+        <p class="login-lede">Use a username and password, or log in with your VRFS player ID to get your badges.</p>
+      </div>
 
-  const USERNAME_RE = /^[A-Za-z0-9_.-]{3,20}$/;
-  const ID_RE = /^\d{1,20}$/;
-  const AVATAR_BASE = "https://userpic.vrfs.org/avatar/avatar-pics/";
-  const PASSWORD_MIN = 8;
-  const PASSWORD_MAX = 128;
-  const REDIRECT_MS = 700;
+      <section class="login-panel" data-reveal aria-label="Account">
 
-  const $ = (id) => document.getElementById(id);
+        <!-- Logged out -->
+        <div id="panel-guest">
+          <div class="login-tabs" role="tablist" aria-label="Log in or create an account">
+            <button id="tab-login" class="login-tab" type="button" role="tab" aria-selected="true" aria-controls="form-login">Log in</button>
+            <button id="tab-signup" class="login-tab" type="button" role="tab" aria-selected="false" aria-controls="form-signup">Create account</button>
+            <button id="tab-vrfs" class="login-tab" type="button" role="tab" aria-selected="false" aria-controls="form-vrfs">VRFS login</button>
+          </div>
 
-  const els = {
-    guest: $("panel-guest"),
-    account: $("panel-account"),
-    status: $("login-status"),
-    tabLogin: $("tab-login"),
-    tabSignup: $("tab-signup"),
-    tabVrfs: $("tab-vrfs"),
-    formLogin: $("form-login"),
-    formSignup: $("form-signup"),
-    formVrfs: $("form-vrfs"),
-    loginUser: $("login-username"),
-    loginPass: $("login-password"),
-    loginSubmit: $("login-submit"),
-    signupUser: $("signup-username"),
-    signupPass: $("signup-password"),
-    signupConfirm: $("signup-confirm"),
-    signupPfp: $("signup-pfp"),
-    signupAvatar: $("signup-avatar"),
-    signupFallback: $("signup-fallback"),
-    signupSubmit: $("signup-submit"),
-    vrfsIdForm: $("vrfs-id-form"),
-    vrfsId: $("vrfs-id"),
-    vrfsFind: $("vrfs-find"),
-    vrfsConfirm: $("vrfs-confirm"),
-    vrfsAvatar: $("vrfs-avatar"),
-    vrfsAvatarFallback: $("vrfs-avatar-fallback"),
-    vrfsName: $("vrfs-name"),
-    vrfsUid: $("vrfs-uid"),
-    vrfsYes: $("vrfs-yes"),
-    vrfsNo: $("vrfs-no"),
-    vrfsCode: $("vrfs-code"),
-    vrfsCodeValue: $("vrfs-code-value"),
-    vrfsCopy: $("vrfs-copy"),
-    vrfsMeter: $("vrfs-meter"),
-    vrfsTimer: $("vrfs-timer"),
-    vrfsCheck: $("vrfs-check"),
-    vrfsRestart: $("vrfs-restart"),
-    accountAvatar: $("account-avatar"),
-    accountFallback: $("account-fallback"),
-    accountName: $("account-name"),
-    accountId: $("account-id"),
-    formAvatar: $("form-avatar"),
-    avatarPfp: $("avatar-pfp"),
-    avatarSubmit: $("avatar-submit"),
-    logout: $("logout-btn")
-  };
+          <!-- Username + password: log in -->
+          <form id="form-login" class="login-step login-fields" novalidate>
+            <div class="login-field">
+              <label class="login-label" for="login-username">Username</label>
+              <input id="login-username" class="login-input" type="text" autocomplete="username" autocapitalize="off" spellcheck="false">
+            </div>
+            <div class="login-field">
+              <label class="login-label" for="login-password">Password</label>
+              <input id="login-password" class="login-input" type="password" autocomplete="current-password" spellcheck="false">
+            </div>
+            <div class="login-actions">
+              <button id="login-submit" class="login-btn" type="submit">
+                <span class="login-btn__text">Log in</span>
+                <span class="login-btn__spinner" aria-hidden="true"></span>
+              </button>
+            </div>
+          </form>
 
-  /* ---------- Helpers ---------- */
+          <!-- Username + password: create account -->
+          <form id="form-signup" class="login-step login-fields" hidden novalidate>
+            <div class="login-field">
+              <label class="login-label" for="signup-username">Username</label>
+              <input id="signup-username" class="login-input" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20">
+              <p class="login-hint">3 to 20 characters: letters, numbers, dots, dashes and underscores.</p>
+            </div>
+            <div class="login-field">
+              <label class="login-label" for="signup-password">Password</label>
+              <input id="signup-password" class="login-input" type="password" autocomplete="new-password" spellcheck="false">
+              <p class="login-hint">At least 8 characters. Use something you don't use anywhere else.</p>
+            </div>
+            <div class="login-field">
+              <label class="login-label" for="signup-confirm">Type the password again</label>
+              <input id="signup-confirm" class="login-input" type="password" autocomplete="new-password" spellcheck="false">
+            </div>
+            <div class="login-field">
+              <label class="login-label" for="signup-pfp">VRFS ID for your picture</label>
+              <div class="login-pfprow">
+                <div class="login-avatar">
+                  <img id="signup-avatar" alt="" width="58" height="58" hidden>
+                  <div id="signup-fallback" class="login-avatar__fallback">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>
+                  </div>
+                </div>
+                <input id="signup-pfp" class="login-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="e.g. 123456789">
+              </div>
+              <p class="login-hint">Numbers only. This only picks the picture. It doesn't need to be your own ID.</p>
+            </div>
+            <div class="login-actions">
+              <button id="signup-submit" class="login-btn" type="submit">
+                <span class="login-btn__text">Create account</span>
+                <span class="login-btn__spinner" aria-hidden="true"></span>
+              </button>
+            </div>
+          </form>
 
-  async function api(path, options = {}) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
-    const headers = { Accept: "application/json" };
-    if (options.body) headers["Content-Type"] = "application/json";
+          <!-- VRFS login -->
+          <div id="form-vrfs" class="login-step" hidden>
 
-    try {
-      const response = await fetch(path, { ...options, headers, credentials: "same-origin", signal: controller.signal });
-      let data = null;
-      try {
-        data = await response.json();
-      } catch (_) {
-        /* not JSON */
-      }
-      return { status: response.status, data };
-    } catch (err) {
-      throw new Error(err && err.name === "AbortError"
-        ? "That took too long. Please try again."
-        : "We couldn't reach the server. Check your connection and try again.");
-    } finally {
-      clearTimeout(timer);
-    }
-  }
+            <!-- Step 1: player ID -->
+            <form id="vrfs-id-form" class="login-fields" novalidate>
+              <div class="login-field">
+                <label class="login-label" for="vrfs-id">Your VRFS player ID</label>
+                <div class="login-row">
+                  <input id="vrfs-id" class="login-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="e.g. 1842654">
+                  <button id="vrfs-find" class="login-btn" type="submit">
+                    <span class="login-btn__text">Find me</span>
+                    <span class="login-btn__spinner" aria-hidden="true"></span>
+                  </button>
+                </div>
+                <p class="login-hint">Your badges follow your player ID, so log in this way to see them next to your name.</p>
+              </div>
+            </form>
 
-  function setStatus(kind, text) {
-    els.status.hidden = false;
-    els.status.className = "login-status login-status--" + kind;
-    els.status.textContent = text;
-  }
+            <!-- Step 2: is this you? -->
+            <div id="vrfs-confirm" hidden>
+              <div class="login-profile">
+                <div class="login-avatar">
+                  <img id="vrfs-avatar" alt="" width="84" height="84" hidden>
+                  <div id="vrfs-avatar-fallback" class="login-avatar__fallback">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>
+                  </div>
+                </div>
+                <div class="login-profile__text">
+                  <p class="login-eyebrow">Player</p>
+                  <h2 id="vrfs-name" class="login-profile__name"></h2>
+                  <p class="login-profile__id">ID <span id="vrfs-uid"></span></p>
+                </div>
+              </div>
+              <p class="login-question">Is this you?</p>
+              <div class="login-actions">
+                <button id="vrfs-yes" class="login-btn" type="button">
+                  <span class="login-btn__text">Yes, that's me</span>
+                  <span class="login-btn__spinner" aria-hidden="true"></span>
+                </button>
+                <button id="vrfs-no" class="login-btn login-btn--ghost" type="button">No</button>
+              </div>
+            </div>
 
-  function clearStatus() {
-    els.status.hidden = true;
-    els.status.textContent = "";
-  }
+            <!-- Step 3: the code -->
+            <div id="vrfs-code" hidden>
+              <label class="login-label">Your one-time code</label>
+              <div class="login-code">
+                <span id="vrfs-code-value" class="login-code__value"></span>
+                <button id="vrfs-copy" class="login-code__copy" type="button">Copy</button>
+              </div>
+              <div class="login-meter"><span id="vrfs-meter"></span></div>
+              <p class="login-timer">Expires in <strong id="vrfs-timer">10:00</strong></p>
+              <ol class="login-howto">
+                <li>Open VRFS and change your <strong>username</strong> to the code above.</li>
+                <li>Come back here and press <strong>Check</strong>.</li>
+                <li>Once you're in, you can change your name back.</li>
+              </ol>
+              <div class="login-actions">
+                <button id="vrfs-check" class="login-btn" type="button">
+                  <span class="login-btn__text">Check</span>
+                  <span class="login-btn__spinner" aria-hidden="true"></span>
+                </button>
+                <button id="vrfs-restart" class="login-btn login-btn--ghost" type="button">Start over</button>
+              </div>
+            </div>
+          </div>
+        </div>
 
-  function setBusy(button, busy) {
-    button.disabled = busy;
-    button.classList.toggle("is-loading", busy);
-    button.setAttribute("aria-busy", String(busy));
-  }
+        <!-- Logged in -->
+        <div id="panel-account" class="login-step" hidden>
+          <div class="login-profile">
+            <div class="login-avatar">
+              <img id="account-avatar" alt="" width="84" height="84">
+              <div id="account-fallback" class="login-avatar__fallback" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>
+              </div>
+            </div>
+            <div class="login-profile__text">
+              <p class="login-eyebrow">You're logged in</p>
+              <h2 id="account-name" class="login-profile__name"></h2>
+              <p class="login-profile__id">ID <span id="account-id"></span></p>
+            </div>
+          </div>
 
-  function safeImageUrl(raw) {
-    try {
-      const url = new URL(raw, window.location.origin);
-      return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
-    } catch (_) {
-      return "";
-    }
-  }
+          <form id="form-avatar" class="login-fields login-fields--spaced" novalidate>
+            <div class="login-field">
+              <label class="login-label" for="avatar-pfp">Change picture (VRFS ID)</label>
+              <div class="login-row">
+                <input id="avatar-pfp" class="login-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="e.g. 123456789">
+                <button id="avatar-submit" class="login-btn login-btn--ghost" type="submit">
+                  <span class="login-btn__text">Save picture</span>
+                  <span class="login-btn__spinner" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+          </form>
 
-  /** Show the picture for an ID in an <img>, or the silhouette if it can't load. */
-  function previewAvatar(img, fallback, rawId) {
-    const id = String(rawId || "").trim();
-    const showFallback = () => { img.hidden = true; fallback.hidden = false; };
-    if (!ID_RE.test(id)) {
-      img.removeAttribute("src");
-      showFallback();
-      return;
-    }
-    img.onload = () => { img.hidden = false; fallback.hidden = true; };
-    img.onerror = showFallback;
-    img.src = AVATAR_BASE + id + ".png";
-  }
+          <div class="login-actions">
+            <a class="login-btn" href="index.html"><span class="login-btn__text">Go to the hub</span></a>
+            <button id="logout-btn" class="login-btn login-btn--ghost" type="button">Log out</button>
+          </div>
+        </div>
 
-  function debounce(fn, ms) {
-    let timer = 0;
-    return (...args) => {
-      clearTimeout(timer);
-      timer = setTimeout(() => fn(...args), ms);
-    };
-  }
-
-  /* ---------- Tabs ---------- */
-
-  function showTab(name) {
-    const tabs = { login: els.tabLogin, signup: els.tabSignup, vrfs: els.tabVrfs };
-    const forms = { login: els.formLogin, signup: els.formSignup, vrfs: els.formVrfs };
-    for (const key of Object.keys(tabs)) {
-      tabs[key].setAttribute("aria-selected", String(key === name));
-      forms[key].hidden = key !== name;
-    }
-    clearStatus();
-    if (name !== "vrfs") vrfsReset();
-    const focusTarget = name === "signup" ? els.signupUser : name === "vrfs" ? els.vrfsId : els.loginUser;
-    focusTarget.focus({ preventScroll: true });
-  }
-
-  els.tabLogin.addEventListener("click", () => showTab("login"));
-  els.tabSignup.addEventListener("click", () => showTab("signup"));
-  els.tabVrfs.addEventListener("click", () => showTab("vrfs"));
-
-  /* ---------- Success ---------- */
-
-  function finish(user, message) {
-    setStatus("success", message);
-    setTimeout(() => { window.location.href = "index.html"; }, REDIRECT_MS);
-  }
-
-  /* ---------- Log in (username + password) ---------- */
-
-  els.formLogin.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    clearStatus();
-
-    const username = els.loginUser.value.trim();
-    const password = els.loginPass.value;
-    if (!username || !password) {
-      setStatus("error", "Enter your username and password.");
-      (username ? els.loginPass : els.loginUser).focus();
-      return;
-    }
-
-    setBusy(els.loginSubmit, true);
-    try {
-      const { data } = await api("/api/login", { method: "POST", body: JSON.stringify({ username, password }) });
-      els.loginPass.value = "";
-      if (data && data.ok === true && data.user) {
-        finish(data.user, "Welcome back, " + data.user.username + ".");
-        return;
-      }
-      setStatus("error", (data && data.error) || "Something went wrong. Please try again.");
-    } catch (err) {
-      setStatus("error", err.message);
-    } finally {
-      setBusy(els.loginSubmit, false);
-    }
-  });
-
-  /* ---------- Create account ---------- */
-
-  els.signupPfp.addEventListener("input", debounce(() => {
-    previewAvatar(els.signupAvatar, els.signupFallback, els.signupPfp.value);
-  }, 350));
-
-  els.formSignup.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    clearStatus();
-
-    const username = els.signupUser.value.trim();
-    const password = els.signupPass.value;
-    const again = els.signupConfirm.value;
-    const pfpId = els.signupPfp.value.trim();
-
-    const problem = (message, field) => { setStatus("error", message); field.focus(); };
-    if (!USERNAME_RE.test(username)) return problem("Usernames are 3 to 20 characters: letters, numbers, dots, dashes and underscores.", els.signupUser);
-    if (password.length < PASSWORD_MIN) return problem("Use at least " + PASSWORD_MIN + " characters for your password.", els.signupPass);
-    if (password.length > PASSWORD_MAX) return problem("Use at most " + PASSWORD_MAX + " characters for your password.", els.signupPass);
-    if (password !== again) return problem("The two passwords don't match.", els.signupConfirm);
-    if (!ID_RE.test(pfpId)) return problem("Enter the numeric VRFS ID whose picture you want. Usernames won't work here.", els.signupPfp);
-
-    setBusy(els.signupSubmit, true);
-    try {
-      const { data } = await api("/api/signup", { method: "POST", body: JSON.stringify({ username, password, pfpId }) });
-      if (data && data.ok === true && data.user) {
-        els.signupPass.value = "";
-        els.signupConfirm.value = "";
-        finish(data.user, "Account created. Welcome, " + data.user.username + ".");
-        return;
-      }
-      setStatus("error", (data && data.error) || "Something went wrong. Please try again.");
-    } catch (err) {
-      setStatus("error", err.message);
-    } finally {
-      setBusy(els.signupSubmit, false);
-    }
-  });
-
-  /* ---------- Log in with VRFS ---------- */
-
-  let vrfsUid = "";
-  let vrfsChallenge = "";
-  let vrfsEndsAt = 0;
-  let vrfsTotal = 600;
-  let vrfsTimerId = 0;
-
-  function vrfsStep(step) {
-    els.vrfsIdForm.hidden = step !== "id";
-    els.vrfsConfirm.hidden = step !== "confirm";
-    els.vrfsCode.hidden = step !== "code";
-  }
-
-  function vrfsStopTimer() {
-    clearInterval(vrfsTimerId);
-    vrfsTimerId = 0;
-  }
-
-  function vrfsReset() {
-    vrfsStopTimer();
-    vrfsUid = "";
-    vrfsChallenge = "";
-    els.vrfsCodeValue.textContent = "";
-    vrfsStep("id");
-  }
-
-  function vrfsTick() {
-    const left = Math.max(0, Math.ceil((vrfsEndsAt - Date.now()) / 1000));
-    const minutes = Math.floor(left / 60);
-    const seconds = String(left % 60).padStart(2, "0");
-    els.vrfsTimer.textContent = minutes + ":" + seconds;
-    els.vrfsMeter.style.transform = "scaleX(" + (left / vrfsTotal) + ")";
-    if (left <= 0) {
-      vrfsStopTimer();
-      vrfsReset();
-      setStatus("error", "That code expired. Enter your ID to get a new one.");
-    }
-  }
-
-  els.vrfsIdForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    clearStatus();
-
-    const uid = els.vrfsId.value.trim();
-    if (!ID_RE.test(uid)) {
-      setStatus("error", "Enter your numeric VRFS player ID. Usernames won't work here.");
-      els.vrfsId.focus();
-      return;
-    }
-
-    setBusy(els.vrfsFind, true);
-    try {
-      const { status, data } = await api("/api/lookup?uid=" + encodeURIComponent(uid));
-      if (data && data.ok === true) {
-        vrfsUid = uid;
-        els.vrfsName.textContent = data.username || "Player " + uid;
-        els.vrfsUid.textContent = uid;
-        previewAvatar(els.vrfsAvatar, els.vrfsAvatarFallback, uid);
-        vrfsStep("confirm");
-        return;
-      }
-      setStatus("error", status === 404
-        ? "No player found with that ID. Double-check the number."
-        : (data && data.error) || "Something went wrong. Please try again.");
-    } catch (err) {
-      setStatus("error", err.message);
-    } finally {
-      setBusy(els.vrfsFind, false);
-    }
-  });
-
-  els.vrfsNo.addEventListener("click", () => {
-    clearStatus();
-    vrfsReset();
-    els.vrfsId.focus();
-  });
-
-  els.vrfsYes.addEventListener("click", async () => {
-    clearStatus();
-    setBusy(els.vrfsYes, true);
-    try {
-      const { data } = await api("/api/vrfs/start", { method: "POST", body: JSON.stringify({ uid: vrfsUid }) });
-      if (data && data.ok === true && data.code) {
-        vrfsChallenge = data.challenge;
-        vrfsTotal = Number(data.expiresIn) || 600;
-        vrfsEndsAt = Date.now() + vrfsTotal * 1000;
-        els.vrfsCodeValue.textContent = data.code;
-        els.vrfsCopy.textContent = "Copy";
-        els.vrfsCopy.classList.remove("is-copied");
-        vrfsStep("code");
-        vrfsStopTimer();
-        vrfsTick();
-        vrfsTimerId = setInterval(vrfsTick, 1000);
-        return;
-      }
-      setStatus("error", (data && data.error) || "Something went wrong. Please try again.");
-    } catch (err) {
-      setStatus("error", err.message);
-    } finally {
-      setBusy(els.vrfsYes, false);
-    }
-  });
-
-  els.vrfsCopy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(els.vrfsCodeValue.textContent);
-      els.vrfsCopy.textContent = "Copied";
-      els.vrfsCopy.classList.add("is-copied");
-      setTimeout(() => {
-        els.vrfsCopy.textContent = "Copy";
-        els.vrfsCopy.classList.remove("is-copied");
-      }, 1600);
-    } catch (_) {
-      setStatus("error", "Couldn't copy. Select the code and copy it yourself.");
-    }
-  });
-
-  els.vrfsCheck.addEventListener("click", async () => {
-    clearStatus();
-    setBusy(els.vrfsCheck, true);
-    try {
-      const { data } = await api("/api/vrfs/check", { method: "POST", body: JSON.stringify({ challenge: vrfsChallenge }) });
-      if (data && data.ok === true && data.user) {
-        vrfsStopTimer();
-        finish(data.user, "You're in, " + data.user.username + ".");
-        return;
-      }
-      if (data && data.expired) {
-        vrfsReset();
-        setStatus("error", data.error);
-        return;
-      }
-      setStatus(data && data.pending ? "loading" : "error", (data && data.error) || "Something went wrong. Please try again.");
-    } catch (err) {
-      setStatus("error", err.message);
-    } finally {
-      setBusy(els.vrfsCheck, false);
-    }
-  });
-
-  els.vrfsRestart.addEventListener("click", () => {
-    clearStatus();
-    vrfsReset();
-    els.vrfsId.focus();
-  });
-
-  /* ---------- Logged in ---------- */
-
-  function showAccount(user) {
-    els.guest.hidden = true;
-    els.account.hidden = false;
-    els.accountName.textContent = user.username;
-    els.accountId.textContent = user.uid;
-    els.accountAvatar.alt = user.username + "'s profile picture";
-
-    // VRFS logins use their real VRFS picture, so hide the "change picture" form.
-    els.formAvatar.hidden = user.vrfs === true;
-
-    const src = safeImageUrl(user.avatar);
-    els.accountAvatar.hidden = false;
-    els.accountFallback.hidden = true;
-    els.accountAvatar.onerror = () => { els.accountAvatar.hidden = true; els.accountFallback.hidden = false; };
-    if (src) els.accountAvatar.src = src;
-    else els.accountAvatar.onerror();
-  }
-
-  els.formAvatar.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    clearStatus();
-
-    const pfpId = els.avatarPfp.value.trim();
-    if (!ID_RE.test(pfpId)) {
-      setStatus("error", "Enter the numeric VRFS ID whose picture you want.");
-      els.avatarPfp.focus();
-      return;
-    }
-
-    setBusy(els.avatarSubmit, true);
-    try {
-      const { data } = await api("/api/account/avatar", { method: "POST", body: JSON.stringify({ pfpId }) });
-      if (data && data.ok === true && data.user) {
-        showAccount(data.user);
-        els.avatarPfp.value = "";
-        setStatus("success", "Picture saved.");
-        return;
-      }
-      setStatus("error", (data && data.error) || "Something went wrong. Please try again.");
-    } catch (err) {
-      setStatus("error", err.message);
-    } finally {
-      setBusy(els.avatarSubmit, false);
-    }
-  });
-
-  els.logout.addEventListener("click", async () => {
-    setBusy(els.logout, true);
-    try {
-      await api("/api/logout", { method: "POST" });
-    } catch (_) {
-      /* reload shows the real state */
-    }
-    window.location.reload();
-  });
-
-  (async function init() {
-    try {
-      const { data } = await api("/api/session");
-      if (data && data.ok === true && data.user) showAccount(data.user);
-    } catch (_) {
-      /* not logged in, or the server is unreachable: show the normal form */
-    }
-  })();
-})();
+        <p id="login-status" class="login-status" role="status" aria-live="polite" hidden></p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
