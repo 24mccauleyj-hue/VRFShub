@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#090909">
-  <meta name="description" content="Log in or create an account on VRFS Hub with a username and password.">
+  <meta name="description" content="Log in to VRFS Hub with a username and password, or with your VRFS player ID.">
   <title>Log in · VRFS Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -44,18 +44,20 @@
       <div class="login-head" data-reveal>
         <p class="hub-kicker"><span class="kicker-bar"></span> YOUR HUB ACCOUNT</p>
         <h1 class="login-title">Log in <em>to the hub.</em></h1>
-        <p class="login-lede">Pick a username and password. Your profile picture comes from the VRFS ID you choose, so use any ID you like.</p>
+        <p class="login-lede">Use a username and password, or log in with your VRFS player ID to get your badges.</p>
       </div>
 
       <section class="login-panel" data-reveal aria-label="Account">
 
-        <!-- Logged out: log in / create account -->
+        <!-- Logged out -->
         <div id="panel-guest">
           <div class="login-tabs" role="tablist" aria-label="Log in or create an account">
             <button id="tab-login" class="login-tab" type="button" role="tab" aria-selected="true" aria-controls="form-login">Log in</button>
             <button id="tab-signup" class="login-tab" type="button" role="tab" aria-selected="false" aria-controls="form-signup">Create account</button>
+            <button id="tab-vrfs" class="login-tab" type="button" role="tab" aria-selected="false" aria-controls="form-vrfs">VRFS login</button>
           </div>
 
+          <!-- Username + password: log in -->
           <form id="form-login" class="login-step login-fields" novalidate>
             <div class="login-field">
               <label class="login-label" for="login-username">Username</label>
@@ -73,6 +75,7 @@
             </div>
           </form>
 
+          <!-- Username + password: create account -->
           <form id="form-signup" class="login-step login-fields" hidden novalidate>
             <div class="login-field">
               <label class="login-label" for="signup-username">Username</label>
@@ -108,6 +111,73 @@
               </button>
             </div>
           </form>
+
+          <!-- VRFS login -->
+          <div id="form-vrfs" class="login-step" hidden>
+
+            <!-- Step 1: player ID -->
+            <form id="vrfs-id-form" class="login-fields" novalidate>
+              <div class="login-field">
+                <label class="login-label" for="vrfs-id">Your VRFS player ID</label>
+                <div class="login-row">
+                  <input id="vrfs-id" class="login-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="e.g. 1842654">
+                  <button id="vrfs-find" class="login-btn" type="submit">
+                    <span class="login-btn__text">Find me</span>
+                    <span class="login-btn__spinner" aria-hidden="true"></span>
+                  </button>
+                </div>
+                <p class="login-hint">Your badges follow your player ID, so log in this way to see them next to your name.</p>
+              </div>
+            </form>
+
+            <!-- Step 2: is this you? -->
+            <div id="vrfs-confirm" hidden>
+              <div class="login-profile">
+                <div class="login-avatar">
+                  <img id="vrfs-avatar" alt="" width="84" height="84" hidden>
+                  <div id="vrfs-avatar-fallback" class="login-avatar__fallback">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>
+                  </div>
+                </div>
+                <div class="login-profile__text">
+                  <p class="login-eyebrow">Player</p>
+                  <h2 id="vrfs-name" class="login-profile__name"></h2>
+                  <p class="login-profile__id">ID <span id="vrfs-uid"></span></p>
+                </div>
+              </div>
+              <p class="login-question">Is this you?</p>
+              <div class="login-actions">
+                <button id="vrfs-yes" class="login-btn" type="button">
+                  <span class="login-btn__text">Yes, that's me</span>
+                  <span class="login-btn__spinner" aria-hidden="true"></span>
+                </button>
+                <button id="vrfs-no" class="login-btn login-btn--ghost" type="button">No</button>
+              </div>
+            </div>
+
+            <!-- Step 3: the code -->
+            <div id="vrfs-code" hidden>
+              <label class="login-label">Your one-time code</label>
+              <div class="login-code">
+                <span id="vrfs-code-value" class="login-code__value"></span>
+                <button id="vrfs-copy" class="login-code__copy" type="button">Copy</button>
+              </div>
+              <div class="login-meter"><span id="vrfs-meter"></span></div>
+              <p class="login-timer">Expires in <strong id="vrfs-timer">10:00</strong></p>
+              <ol class="login-howto">
+                <li>Open VRFS and change your <strong>username</strong> to the code above.</li>
+                <li>Come back here and press <strong>Check</strong>.</li>
+                <li>Once you're in, you can change your name back.</li>
+              </ol>
+              <div class="login-actions">
+                <button id="vrfs-check" class="login-btn" type="button">
+                  <span class="login-btn__text">Check</span>
+                  <span class="login-btn__spinner" aria-hidden="true"></span>
+                </button>
+                <button id="vrfs-restart" class="login-btn login-btn--ghost" type="button">Start over</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Logged in -->
@@ -122,7 +192,7 @@
             <div class="login-profile__text">
               <p class="login-eyebrow">You're logged in</p>
               <h2 id="account-name" class="login-profile__name"></h2>
-              <p class="login-profile__id">Account ID <span id="account-id"></span></p>
+              <p class="login-profile__id">ID <span id="account-id"></span></p>
             </div>
           </div>
 
