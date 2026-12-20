@@ -1,8 +1,9 @@
 /* ==========================================================================
-   VRFS Hub — log in / create account
+   VRFS Hub — log in / create account / log in with VRFS
 
-   Username + password. The VRFS ID a person types is only used to pick the
-   profile picture. The server checks everything; this file drives the page.
+   1. Username + password (the VRFS ID only picks the profile picture).
+   2. VRFS login: type your player ID, confirm it's you, get a one-time code,
+      set it as your VRFS username, press Check. The server does the checking.
    ========================================================================== */
 
 (() => {
@@ -23,8 +24,10 @@
     status: $("login-status"),
     tabLogin: $("tab-login"),
     tabSignup: $("tab-signup"),
+    tabVrfs: $("tab-vrfs"),
     formLogin: $("form-login"),
     formSignup: $("form-signup"),
+    formVrfs: $("form-vrfs"),
     loginUser: $("login-username"),
     loginPass: $("login-password"),
     loginSubmit: $("login-submit"),
@@ -35,6 +38,23 @@
     signupAvatar: $("signup-avatar"),
     signupFallback: $("signup-fallback"),
     signupSubmit: $("signup-submit"),
+    vrfsIdForm: $("vrfs-id-form"),
+    vrfsId: $("vrfs-id"),
+    vrfsFind: $("vrfs-find"),
+    vrfsConfirm: $("vrfs-confirm"),
+    vrfsAvatar: $("vrfs-avatar"),
+    vrfsAvatarFallback: $("vrfs-avatar-fallback"),
+    vrfsName: $("vrfs-name"),
+    vrfsUid: $("vrfs-uid"),
+    vrfsYes: $("vrfs-yes"),
+    vrfsNo: $("vrfs-no"),
+    vrfsCode: $("vrfs-code"),
+    vrfsCodeValue: $("vrfs-code-value"),
+    vrfsCopy: $("vrfs-copy"),
+    vrfsMeter: $("vrfs-meter"),
+    vrfsTimer: $("vrfs-timer"),
+    vrfsCheck: $("vrfs-check"),
+    vrfsRestart: $("vrfs-restart"),
     accountAvatar: $("account-avatar"),
     accountFallback: $("account-fallback"),
     accountName: $("account-name"),
@@ -122,17 +142,21 @@
   /* ---------- Tabs ---------- */
 
   function showTab(name) {
-    const signup = name === "signup";
-    els.tabLogin.setAttribute("aria-selected", String(!signup));
-    els.tabSignup.setAttribute("aria-selected", String(signup));
-    els.formLogin.hidden = signup;
-    els.formSignup.hidden = !signup;
+    const tabs = { login: els.tabLogin, signup: els.tabSignup, vrfs: els.tabVrfs };
+    const forms = { login: els.formLogin, signup: els.formSignup, vrfs: els.formVrfs };
+    for (const key of Object.keys(tabs)) {
+      tabs[key].setAttribute("aria-selected", String(key === name));
+      forms[key].hidden = key !== name;
+    }
     clearStatus();
-    (signup ? els.signupUser : els.loginUser).focus({ preventScroll: true });
+    if (name !== "vrfs") vrfsReset();
+    const focusTarget = name === "signup" ? els.signupUser : name === "vrfs" ? els.vrfsId : els.loginUser;
+    focusTarget.focus({ preventScroll: true });
   }
 
   els.tabLogin.addEventListener("click", () => showTab("login"));
   els.tabSignup.addEventListener("click", () => showTab("signup"));
+  els.tabVrfs.addEventListener("click", () => showTab("vrfs"));
 
   /* ---------- Success ---------- */
 
@@ -141,7 +165,7 @@
     setTimeout(() => { window.location.href = "index.html"; }, REDIRECT_MS);
   }
 
-  /* ---------- Log in ---------- */
+  /* ---------- Log in (username + password) ---------- */
 
   els.formLogin.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -210,6 +234,153 @@
     }
   });
 
+  /* ---------- Log in with VRFS ---------- */
+
+  let vrfsUid = "";
+  let vrfsChallenge = "";
+  let vrfsEndsAt = 0;
+  let vrfsTotal = 600;
+  let vrfsTimerId = 0;
+
+  function vrfsStep(step) {
+    els.vrfsIdForm.hidden = step !== "id";
+    els.vrfsConfirm.hidden = step !== "confirm";
+    els.vrfsCode.hidden = step !== "code";
+  }
+
+  function vrfsStopTimer() {
+    clearInterval(vrfsTimerId);
+    vrfsTimerId = 0;
+  }
+
+  function vrfsReset() {
+    vrfsStopTimer();
+    vrfsUid = "";
+    vrfsChallenge = "";
+    els.vrfsCodeValue.textContent = "";
+    vrfsStep("id");
+  }
+
+  function vrfsTick() {
+    const left = Math.max(0, Math.ceil((vrfsEndsAt - Date.now()) / 1000));
+    const minutes = Math.floor(left / 60);
+    const seconds = String(left % 60).padStart(2, "0");
+    els.vrfsTimer.textContent = minutes + ":" + seconds;
+    els.vrfsMeter.style.transform = "scaleX(" + (left / vrfsTotal) + ")";
+    if (left <= 0) {
+      vrfsStopTimer();
+      vrfsReset();
+      setStatus("error", "That code expired. Enter your ID to get a new one.");
+    }
+  }
+
+  els.vrfsIdForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    clearStatus();
+
+    const uid = els.vrfsId.value.trim();
+    if (!ID_RE.test(uid)) {
+      setStatus("error", "Enter your numeric VRFS player ID. Usernames won't work here.");
+      els.vrfsId.focus();
+      return;
+    }
+
+    setBusy(els.vrfsFind, true);
+    try {
+      const { status, data } = await api("/api/lookup?uid=" + encodeURIComponent(uid));
+      if (data && data.ok === true) {
+        vrfsUid = uid;
+        els.vrfsName.textContent = data.username || "Player " + uid;
+        els.vrfsUid.textContent = uid;
+        previewAvatar(els.vrfsAvatar, els.vrfsAvatarFallback, uid);
+        vrfsStep("confirm");
+        return;
+      }
+      setStatus("error", status === 404
+        ? "No player found with that ID. Double-check the number."
+        : (data && data.error) || "Something went wrong. Please try again.");
+    } catch (err) {
+      setStatus("error", err.message);
+    } finally {
+      setBusy(els.vrfsFind, false);
+    }
+  });
+
+  els.vrfsNo.addEventListener("click", () => {
+    clearStatus();
+    vrfsReset();
+    els.vrfsId.focus();
+  });
+
+  els.vrfsYes.addEventListener("click", async () => {
+    clearStatus();
+    setBusy(els.vrfsYes, true);
+    try {
+      const { data } = await api("/api/vrfs/start", { method: "POST", body: JSON.stringify({ uid: vrfsUid }) });
+      if (data && data.ok === true && data.code) {
+        vrfsChallenge = data.challenge;
+        vrfsTotal = Number(data.expiresIn) || 600;
+        vrfsEndsAt = Date.now() + vrfsTotal * 1000;
+        els.vrfsCodeValue.textContent = data.code;
+        els.vrfsCopy.textContent = "Copy";
+        els.vrfsCopy.classList.remove("is-copied");
+        vrfsStep("code");
+        vrfsStopTimer();
+        vrfsTick();
+        vrfsTimerId = setInterval(vrfsTick, 1000);
+        return;
+      }
+      setStatus("error", (data && data.error) || "Something went wrong. Please try again.");
+    } catch (err) {
+      setStatus("error", err.message);
+    } finally {
+      setBusy(els.vrfsYes, false);
+    }
+  });
+
+  els.vrfsCopy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(els.vrfsCodeValue.textContent);
+      els.vrfsCopy.textContent = "Copied";
+      els.vrfsCopy.classList.add("is-copied");
+      setTimeout(() => {
+        els.vrfsCopy.textContent = "Copy";
+        els.vrfsCopy.classList.remove("is-copied");
+      }, 1600);
+    } catch (_) {
+      setStatus("error", "Couldn't copy. Select the code and copy it yourself.");
+    }
+  });
+
+  els.vrfsCheck.addEventListener("click", async () => {
+    clearStatus();
+    setBusy(els.vrfsCheck, true);
+    try {
+      const { data } = await api("/api/vrfs/check", { method: "POST", body: JSON.stringify({ challenge: vrfsChallenge }) });
+      if (data && data.ok === true && data.user) {
+        vrfsStopTimer();
+        finish(data.user, "You're in, " + data.user.username + ".");
+        return;
+      }
+      if (data && data.expired) {
+        vrfsReset();
+        setStatus("error", data.error);
+        return;
+      }
+      setStatus(data && data.pending ? "loading" : "error", (data && data.error) || "Something went wrong. Please try again.");
+    } catch (err) {
+      setStatus("error", err.message);
+    } finally {
+      setBusy(els.vrfsCheck, false);
+    }
+  });
+
+  els.vrfsRestart.addEventListener("click", () => {
+    clearStatus();
+    vrfsReset();
+    els.vrfsId.focus();
+  });
+
   /* ---------- Logged in ---------- */
 
   function showAccount(user) {
@@ -218,6 +389,9 @@
     els.accountName.textContent = user.username;
     els.accountId.textContent = user.uid;
     els.accountAvatar.alt = user.username + "'s profile picture";
+
+    // VRFS logins use their real VRFS picture, so hide the "change picture" form.
+    els.formAvatar.hidden = user.vrfs === true;
 
     const src = safeImageUrl(user.avatar);
     els.accountAvatar.hidden = false;

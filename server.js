@@ -136,23 +136,32 @@ async function proxyAvatarDownload(response, uid) {
 }
 
 /* ==========================================================================
-   Accounts: username + password
+   Accounts
 
-   - People sign up with a username, a password, and a VRFS player ID. The
-     VRFS ID is ONLY used to pick the profile picture. It does not identify
-     the account, so typing someone else's ID gives you their picture and
-     nothing else.
-   - Every account gets its own number (the "ID" shown in the header chip).
-     Badges and the owner dashboard use that number.
+   Two ways to get in:
+
+   1. Username + password. People sign up with a username, a password, and a
+      VRFS player ID that is ONLY used to pick the profile picture. Each
+      account gets its own number (shown as "ID" in the header chip).
+      Badges use that number.
+
+   2. Log in with VRFS. The person types their VRFS player ID, confirms the
+      picture + name, and gets a one-time code like JSH-231. They set their
+      VRFS username to that code and press Check. The server looks the
+      username up and, if it matches, logs them in AS that player ID, so
+      badges given to that player ID show up next to their name.
+
    - Passwords are hashed with scrypt, never stored as plain text.
-   - Accounts are saved in data/users.json. On Render the disk is wiped on
-     every deploy unless you add a persistent disk and set USERS_FILE to a
-     path on it, for example /var/data/users.json.
-   - Sessions live in memory, so restarting the server logs everyone out.
+   - Password accounts are saved in data/users.json. On Render the disk is
+     wiped on every deploy unless you add a persistent disk and set
+     USERS_FILE to a path on it, for example /var/data/users.json.
+   - Sessions and one-time codes live in memory, so restarting the server
+     logs everyone out.
    ========================================================================== */
 
 const USERS_FILE = process.env.USERS_FILE || path.join(PROJECT_DIR, 'data', 'users.json');
-const FIRST_ACCOUNT_ID = 1000;
+// Password accounts start at a huge number so they can never clash with a real VRFS player ID.
+const FIRST_ACCOUNT_ID = 900000000000;
 const USERNAME_RE = /^[A-Za-z0-9_.-]{3,20}$/;
 const PFP_RE = /^\d{1,20}$/;
 const PASSWORD_MIN = 8;
@@ -166,9 +175,16 @@ const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_PER_ACCOUNT = 8; // tries per IP + username per window
 const LOGIN_MAX_PER_IP = 30; // tries per IP per window
 
-const sessions = new Map(); // session id -> { key, expiresAt }
+const VRFS_START_LIMIT = { max: 20, windowMs: 60 * 60 * 1000 };
+const VRFS_CHECK_LIMIT = { max: 80, windowMs: 15 * 60 * 1000 };
+const CHALLENGE_TTL_MS = 10 * 60 * 1000;
+
+const sessions = new Map(); // session id -> { key, expiresAt } or { vrfs, expiresAt }
 const signupHits = new Map(); // ip -> [timestamps]
 const loginHits = new Map(); // key -> [timestamps]
+const vrfsStartHits = new Map();
+const vrfsCheckHits = new Map();
+const challenges = new Map(); // token -> { uid, code, username, expiresAt }
 
 /* ---------- Saved accounts ---------- */
 
@@ -310,29 +326,42 @@ function loginLimitWait(ip, key) {
 setInterval(() => {
   const now = Date.now();
   for (const [key, value] of sessions) if (value.expiresAt <= now) sessions.delete(key);
-  for (const [key, hits] of signupHits) {
-    const recent = hits.filter((time) => now - time < SIGNUP_LIMIT.windowMs);
-    if (recent.length) signupHits.set(key, recent);
-    else signupHits.delete(key);
-  }
-  for (const [key, hits] of loginHits) {
-    const recent = hits.filter((time) => now - time < LOGIN_WINDOW_MS);
-    if (recent.length) loginHits.set(key, recent);
-    else loginHits.delete(key);
-  }
+  for (const [key, value] of challenges) if (value.expiresAt <= now) challenges.delete(key);
+  const prune = (map, windowMs) => {
+    for (const [key, hits] of map) {
+      const recent = hits.filter((time) => now - time < windowMs);
+      if (recent.length) map.set(key, recent);
+      else map.delete(key);
+    }
+  };
+  prune(signupHits, SIGNUP_LIMIT.windowMs);
+  prune(loginHits, LOGIN_WINDOW_MS);
+  prune(vrfsStartHits, VRFS_START_LIMIT.windowMs);
+  prune(vrfsCheckHits, VRFS_CHECK_LIMIT.windowMs);
 }, 60 * 1000).unref();
 
 function avatarUrl(pfpId) {
   return `https://userpic.vrfs.org/avatar/avatar-pics/${pfpId}.png`;
 }
 
-/** What the browser is told about a logged-in account. uid is the ACCOUNT number, not the VRFS ID. */
+/** What the browser is told about a password account. uid is the ACCOUNT number. */
 function userView(record) {
   return {
     uid: String(record.id),
     username: record.username,
     avatar: avatarUrl(record.pfpId),
     pfpId: record.pfpId,
+  };
+}
+
+/** What the browser is told about a VRFS login. uid is the real VRFS player ID. */
+function vrfsUserView(info) {
+  return {
+    uid: info.uid,
+    username: info.username,
+    avatar: avatarUrl(info.uid),
+    pfpId: info.uid,
+    vrfs: true,
   };
 }
 
@@ -343,12 +372,26 @@ function createSession(key) {
   return id;
 }
 
+function createVrfsSession(info) {
+  const id = randomToken();
+  sessions.set(id, { vrfs: info, expiresAt: Date.now() + SESSION_TTL_MS });
+  dropOldest(sessions);
+  return id;
+}
+
 function getSession(request) {
   const id = parseCookies(request.headers.cookie)[SESSION_COOKIE];
   const session = id && sessions.get(id);
   if (!session) return null;
+  if (session.expiresAt <= Date.now()) {
+    sessions.delete(id);
+    return null;
+  }
+  if (session.vrfs) {
+    return { id, key: null, record: null, user: vrfsUserView(session.vrfs) };
+  }
   const record = db.users[session.key];
-  if (session.expiresAt <= Date.now() || !record) {
+  if (!record) {
     sessions.delete(id);
     return null;
   }
@@ -454,7 +497,7 @@ async function handleLogin(request, response) {
   sendJson(response, 200, { ok: true, user: userView(record) }, sessionCookie(sessionId));
 }
 
-/* ---------- Change picture (must be logged in) ---------- */
+/* ---------- Change picture (password accounts only) ---------- */
 
 async function handleSetAvatar(request, response) {
   if (request.method !== 'POST') return sendJson(response, 405, { ok: false, error: 'Use POST to change your picture.' });
@@ -462,6 +505,9 @@ async function handleSetAvatar(request, response) {
 
   const session = getSession(request);
   if (!session) return sendJson(response, 401, { ok: false, error: 'Log in first.' });
+  if (!session.record) {
+    return sendJson(response, 400, { ok: false, error: 'You logged in with VRFS, so your picture is your VRFS picture.' });
+  }
 
   let payload;
   try {
@@ -599,6 +645,104 @@ async function fetchPlayer(uid, { cache = false } = {}) {
   return result;
 }
 
+/* ---------- Log in with VRFS (one-time code in the username) ---------- */
+
+const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+function makeCode() {
+  let letters = '';
+  for (let i = 0; i < 3; i += 1) letters += CODE_LETTERS[crypto.randomInt(CODE_LETTERS.length)];
+  return `${letters}-${crypto.randomInt(100, 1000)}`;
+}
+
+/** Step 1: the person confirmed it's them. Make a code for that player ID. */
+async function handleVrfsStart(request, response) {
+  if (request.method !== 'POST') return sendJson(response, 405, { ok: false, error: 'Use POST.' });
+  if (!isSameOrigin(request)) return sendJson(response, 403, { ok: false, error: 'This request came from another site.' });
+
+  const wait = hitLimit(vrfsStartHits, getClientIp(request), VRFS_START_LIMIT.max, VRFS_START_LIMIT.windowMs);
+  dropOldest(vrfsStartHits);
+  if (wait) {
+    return sendJson(response, 429, { ok: false, error: 'Too many codes requested. Please try again later.', retryAfter: wait }, { 'Retry-After': String(wait) });
+  }
+
+  let payload;
+  try {
+    payload = await readJsonBody(request);
+  } catch (_) {
+    return sendJson(response, 400, { ok: false, error: 'That request was not valid.' });
+  }
+  const uid = String(payload?.uid ?? '').trim();
+  if (!PFP_RE.test(uid)) return sendJson(response, 400, { ok: false, error: 'Enter a numeric player ID.' });
+
+  const result = await fetchPlayer(uid);
+  if (result.status === 'not_found') return sendJson(response, 404, { ok: false, error: 'No player found with that ID.' });
+  if (result.status === 'unavailable') return sendJson(response, 502, { ok: false, error: 'The VRFS service could not be reached. Try again in a moment.' });
+
+  const token = randomToken();
+  const code = makeCode();
+  challenges.set(token, {
+    uid,
+    code,
+    username: result.player.username || `Player ${uid}`,
+    expiresAt: Date.now() + CHALLENGE_TTL_MS,
+  });
+  dropOldest(challenges);
+
+  sendJson(response, 200, {
+    ok: true,
+    challenge: token,
+    code,
+    expiresIn: Math.floor(CHALLENGE_TTL_MS / 1000),
+  });
+}
+
+/** Step 2: the person says they set their username. Look it up and compare. */
+async function handleVrfsCheck(request, response) {
+  if (request.method !== 'POST') return sendJson(response, 405, { ok: false, error: 'Use POST.' });
+  if (!isSameOrigin(request)) return sendJson(response, 403, { ok: false, error: 'This request came from another site.' });
+
+  const wait = hitLimit(vrfsCheckHits, getClientIp(request), VRFS_CHECK_LIMIT.max, VRFS_CHECK_LIMIT.windowMs);
+  dropOldest(vrfsCheckHits);
+  if (wait) {
+    return sendJson(response, 429, { ok: false, error: 'Too many checks. Please wait a bit and try again.', retryAfter: wait }, { 'Retry-After': String(wait) });
+  }
+
+  let payload;
+  try {
+    payload = await readJsonBody(request);
+  } catch (_) {
+    return sendJson(response, 400, { ok: false, error: 'That request was not valid.' });
+  }
+  const token = typeof payload?.challenge === 'string' ? payload.challenge : '';
+  const challenge = token && challenges.get(token);
+  if (!challenge || challenge.expiresAt <= Date.now()) {
+    if (token) challenges.delete(token);
+    return sendJson(response, 410, { ok: false, expired: true, error: 'That code has expired. Start again to get a new one.' });
+  }
+
+  const result = await fetchPlayer(challenge.uid);
+  if (result.status === 'unavailable') {
+    return sendJson(response, 502, { ok: false, error: 'The VRFS service could not be reached. Try again in a moment.' });
+  }
+
+  const current = result.player && result.player.username ? result.player.username.trim() : '';
+  if (current.toLowerCase() !== challenge.code.toLowerCase()) {
+    return sendJson(response, 200, {
+      ok: false,
+      pending: true,
+      error: current
+        ? `Your VRFS username is still "${current}". Change it to ${challenge.code}, then press Check again. It can take a moment to update.`
+        : `We couldn't see ${challenge.code} as your username yet. Set it, then press Check again.`,
+    });
+  }
+
+  challenges.delete(token);
+  const info = { uid: challenge.uid, username: challenge.username };
+  const sessionId = createVrfsSession(info);
+  sendJson(response, 200, { ok: true, user: vrfsUserView(info) }, sessionCookie(sessionId));
+}
+
 /* ---------- Server ---------- */
 
 const server = http.createServer(async (request, response) => {
@@ -609,6 +753,8 @@ const server = http.createServer(async (request, response) => {
 
   if (requestUrl.pathname === '/api/signup') return handleSignup(request, response);
   if (requestUrl.pathname === '/api/login') return handleLogin(request, response);
+  if (requestUrl.pathname === '/api/vrfs/start') return handleVrfsStart(request, response);
+  if (requestUrl.pathname === '/api/vrfs/check') return handleVrfsCheck(request, response);
   if (requestUrl.pathname === '/api/account/avatar') return handleSetAvatar(request, response);
 
   if (requestUrl.pathname === '/api/session') {

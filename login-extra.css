@@ -34,3 +34,4 @@
 .login-pfprow { display: flex; align-items: center; gap: .9rem; }
 .login-pfprow .login-avatar { width: 3.6rem; height: 3.6rem; border-width: 1px; }
 .login-fields .login-actions { margin-top: .2rem; }
+.login-tab { padding: .65rem .5rem; font-size: .85rem; }
