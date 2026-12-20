@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#090909">
-  <meta name="description" content="Log in to VRFS Hub by linking your VRFS account with a one-time username code, then set a password.">
+  <meta name="description" content="Log in or create an account on VRFS Hub with a username and password.">
   <title>Log in · VRFS Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="hub.css">
   <link rel="stylesheet" href="login.css">
+  <link rel="stylesheet" href="login-extra.css">
   <script src="hub.js" defer></script>
   <script src="account.js" defer></script>
   <script src="badges.js" defer></script>
@@ -41,178 +42,107 @@
   <main class="hub-shell hub-main login-main">
     <div class="login-shell">
       <div class="login-head" data-reveal>
-        <p class="hub-kicker"><span class="kicker-bar"></span> LINK YOUR VRFS ACCOUNT</p>
-        <h1 class="login-title">Log in <em>with VRFS.</em></h1>
-        <p class="login-lede">Prove the account is yours once by briefly setting your in-game username to a one-time code. After that, set a password and skip VR next time.</p>
+        <p class="hub-kicker"><span class="kicker-bar"></span> YOUR HUB ACCOUNT</p>
+        <h1 class="login-title">Log in <em>to the hub.</em></h1>
+        <p class="login-lede">Pick a username and password. Your profile picture comes from the VRFS ID you choose, so use any ID you like.</p>
       </div>
 
-      <section class="login-panel" data-reveal aria-label="Log in">
-        <ol id="login-stepper" class="login-steps" aria-label="Progress">
-          <li class="is-active">Your ID</li>
-          <li>Code</li>
-          <li>Check</li>
-        </ol>
+      <section class="login-panel" data-reveal aria-label="Account">
 
-        <!-- Step 1: enter the player ID -->
-        <div id="step-id" class="login-step">
-          <form id="id-form" class="login-form" novalidate>
-            <label class="login-label" for="login-id">Your player ID</label>
-            <div class="login-row">
-              <input
-                id="login-id"
-                class="login-input"
-                type="text"
-                inputmode="numeric"
-                autocomplete="off"
-                autocapitalize="off"
-                spellcheck="false"
-                placeholder="e.g. 123456789"
-                aria-describedby="id-hint login-status"
-              >
-              <button id="id-submit" class="login-btn" type="submit">
-                <span class="login-btn__text">Find me</span>
-                <span class="login-btn__spinner" aria-hidden="true"></span>
-              </button>
-            </div>
-            <p id="id-hint" class="login-hint">Numbers only. Usernames aren't supported.</p>
-          </form>
-        </div>
-
-        <!-- Step 1b: confirm it's the right player, then pick VR code or password -->
-        <div id="step-confirm" class="login-step" hidden>
-          <div class="login-profile">
-            <div class="login-avatar">
-              <img id="confirm-avatar" alt="" width="84" height="84">
-              <div id="confirm-fallback" class="login-avatar__fallback" hidden>
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>
-              </div>
-            </div>
-            <div class="login-profile__text">
-              <p class="login-eyebrow">Player found</p>
-              <h2 id="confirm-name" class="login-profile__name"></h2>
-              <p class="login-profile__id">ID <span id="confirm-id"></span></p>
-            </div>
-          </div>
-          <p class="login-question">Is this you?</p>
-          <div class="login-actions">
-            <button id="confirm-yes" class="login-btn" type="button">
-              <span class="login-btn__text">Yes, use VR code</span>
-              <span class="login-btn__spinner" aria-hidden="true"></span>
-            </button>
-            <button id="confirm-password" class="login-btn login-btn--ghost" type="button">Use my password</button>
-            <button id="confirm-no" class="login-btn login-btn--ghost" type="button">Not me</button>
+        <!-- Logged out: log in / create account -->
+        <div id="panel-guest">
+          <div class="login-tabs" role="tablist" aria-label="Log in or create an account">
+            <button id="tab-login" class="login-tab" type="button" role="tab" aria-selected="true" aria-controls="form-login">Log in</button>
+            <button id="tab-signup" class="login-tab" type="button" role="tab" aria-selected="false" aria-controls="form-signup">Create account</button>
           </div>
 
-          <form id="pwlogin-form" class="login-pwform" hidden novalidate>
-            <label class="login-label" for="pwlogin-input">Your password</label>
-            <div class="login-row">
-              <input id="pwlogin-input" class="login-input" type="password" autocomplete="current-password" spellcheck="false">
-              <button id="pwlogin-submit" class="login-btn" type="submit">
+          <form id="form-login" class="login-step login-fields" novalidate>
+            <div class="login-field">
+              <label class="login-label" for="login-username">Username</label>
+              <input id="login-username" class="login-input" type="text" autocomplete="username" autocapitalize="off" spellcheck="false">
+            </div>
+            <div class="login-field">
+              <label class="login-label" for="login-password">Password</label>
+              <input id="login-password" class="login-input" type="password" autocomplete="current-password" spellcheck="false">
+            </div>
+            <div class="login-actions">
+              <button id="login-submit" class="login-btn" type="submit">
                 <span class="login-btn__text">Log in</span>
                 <span class="login-btn__spinner" aria-hidden="true"></span>
               </button>
             </div>
-            <p class="login-hint">No password yet, or forgot it? Use the VR code instead, then set a new one.</p>
+          </form>
+
+          <form id="form-signup" class="login-step login-fields" hidden novalidate>
+            <div class="login-field">
+              <label class="login-label" for="signup-username">Username</label>
+              <input id="signup-username" class="login-input" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20">
+              <p class="login-hint">3 to 20 characters: letters, numbers, dots, dashes and underscores.</p>
+            </div>
+            <div class="login-field">
+              <label class="login-label" for="signup-password">Password</label>
+              <input id="signup-password" class="login-input" type="password" autocomplete="new-password" spellcheck="false">
+              <p class="login-hint">At least 8 characters. Use something you don't use anywhere else.</p>
+            </div>
+            <div class="login-field">
+              <label class="login-label" for="signup-confirm">Type the password again</label>
+              <input id="signup-confirm" class="login-input" type="password" autocomplete="new-password" spellcheck="false">
+            </div>
+            <div class="login-field">
+              <label class="login-label" for="signup-pfp">VRFS ID for your picture</label>
+              <div class="login-pfprow">
+                <div class="login-avatar">
+                  <img id="signup-avatar" alt="" width="58" height="58" hidden>
+                  <div id="signup-fallback" class="login-avatar__fallback">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>
+                  </div>
+                </div>
+                <input id="signup-pfp" class="login-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="e.g. 123456789">
+              </div>
+              <p class="login-hint">Numbers only. This only picks the picture. It doesn't need to be your own ID.</p>
+            </div>
+            <div class="login-actions">
+              <button id="signup-submit" class="login-btn" type="submit">
+                <span class="login-btn__text">Create account</span>
+                <span class="login-btn__spinner" aria-hidden="true"></span>
+              </button>
+            </div>
           </form>
         </div>
 
-        <!-- Step 2 + 3: show the code, then check it -->
-        <div id="step-code" class="login-step" hidden>
-          <p class="login-label">Your one-time code</p>
-          <div class="login-code">
-            <output id="code-value" class="login-code__value"></output>
-            <button id="copy-code" class="login-code__copy" type="button">Copy</button>
-          </div>
-          <div class="login-meter" aria-hidden="true"><span id="code-meter"></span></div>
-          <p class="login-timer">Expires in <strong id="code-timer">10:00</strong></p>
-
-          <ol class="login-howto">
-            <li>In VR, change your VRFS username to exactly this code.</li>
-            <li>Come back here and press <strong>Check my username</strong>.</li>
-          </ol>
-
-          <div class="login-actions">
-            <button id="check-btn" class="login-btn" type="button">
-              <span class="login-btn__text">Check my username</span>
-              <span class="login-btn__spinner" aria-hidden="true"></span>
-            </button>
-            <button id="restart" class="login-btn login-btn--ghost" type="button">Start over</button>
-          </div>
-          <p class="login-hint">You can change your name back as soon as you're logged in.</p>
-        </div>
-
-        <!-- Done -->
-        <div id="step-done" class="login-step login-step--center" hidden>
-          <svg class="login-tick" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="m15 27 8 8 15-17"/></svg>
-          <h2 class="login-done-title">You're in.</h2>
+        <!-- Logged in -->
+        <div id="panel-account" class="login-step" hidden>
           <div class="login-profile">
             <div class="login-avatar">
-              <img id="done-avatar" alt="" width="84" height="84">
-              <div id="done-fallback" class="login-avatar__fallback" hidden>
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>
-              </div>
-            </div>
-            <div class="login-profile__text">
-              <p class="login-eyebrow">Logged in as</p>
-              <h2 id="done-name" class="login-profile__name"></h2>
-              <p class="login-profile__id">ID <span id="done-id"></span></p>
-            </div>
-          </div>
-          <div class="login-actions login-actions--center">
-            <a class="login-btn" href="index.html"><span class="login-btn__text">Go to the hub</span></a>
-            <button id="done-setpw" class="login-btn login-btn--ghost" type="button">Set a password</button>
-          </div>
-          <p id="done-hint" class="login-hint"></p>
-        </div>
-
-        <!-- Already logged in -->
-        <div id="step-already" class="login-step" hidden>
-          <div class="login-profile">
-            <div class="login-avatar">
-              <img id="already-avatar" alt="" width="84" height="84">
-              <div id="already-fallback" class="login-avatar__fallback" hidden>
+              <img id="account-avatar" alt="" width="84" height="84">
+              <div id="account-fallback" class="login-avatar__fallback" hidden>
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>
               </div>
             </div>
             <div class="login-profile__text">
               <p class="login-eyebrow">You're logged in</p>
-              <h2 id="already-name" class="login-profile__name"></h2>
-              <p class="login-profile__id">ID <span id="already-id"></span></p>
+              <h2 id="account-name" class="login-profile__name"></h2>
+              <p class="login-profile__id">Account ID <span id="account-id"></span></p>
             </div>
           </div>
-          <div class="login-actions">
-            <a class="login-btn" href="index.html"><span class="login-btn__text">Go to the hub</span></a>
-            <button id="already-setpw" class="login-btn login-btn--ghost" type="button">Set a password</button>
-            <button id="logout-btn" class="login-btn login-btn--ghost" type="button">Log out</button>
-          </div>
-        </div>
 
-        <!-- Set / change password -->
-        <div id="step-password" class="login-step" hidden>
-          <p class="login-eyebrow">Skip the VR code next time</p>
-          <h2 id="setpw-title" class="login-set-title">Set a password</h2>
-          <form id="setpw-form" class="login-setpw" novalidate>
-            <div id="setpw-current-wrap" class="login-field" hidden>
-              <label class="login-label" for="setpw-current">Current password</label>
-              <input id="setpw-current" class="login-input" type="password" autocomplete="current-password" spellcheck="false">
-            </div>
+          <form id="form-avatar" class="login-fields login-fields--spaced" novalidate>
             <div class="login-field">
-              <label class="login-label" for="setpw-new">New password</label>
-              <input id="setpw-new" class="login-input" type="password" autocomplete="new-password" spellcheck="false">
-            </div>
-            <div class="login-field">
-              <label class="login-label" for="setpw-confirm">Type it again</label>
-              <input id="setpw-confirm" class="login-input" type="password" autocomplete="new-password" spellcheck="false">
-            </div>
-            <p class="login-hint">At least 8 characters. Use something you don't use anywhere else.</p>
-            <div class="login-actions">
-              <button id="setpw-submit" class="login-btn" type="submit">
-                <span class="login-btn__text">Save password</span>
-                <span class="login-btn__spinner" aria-hidden="true"></span>
-              </button>
-              <button id="setpw-cancel" class="login-btn login-btn--ghost" type="button">Cancel</button>
+              <label class="login-label" for="avatar-pfp">Change picture (VRFS ID)</label>
+              <div class="login-row">
+                <input id="avatar-pfp" class="login-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="e.g. 123456789">
+                <button id="avatar-submit" class="login-btn login-btn--ghost" type="submit">
+                  <span class="login-btn__text">Save picture</span>
+                  <span class="login-btn__spinner" aria-hidden="true"></span>
+                </button>
+              </div>
             </div>
           </form>
+
+          <div class="login-actions">
+            <a class="login-btn" href="index.html"><span class="login-btn__text">Go to the hub</span></a>
+            <button id="logout-btn" class="login-btn login-btn--ghost" type="button">Log out</button>
+          </div>
         </div>
 
         <p id="login-status" class="login-status" role="status" aria-live="polite" hidden></p>

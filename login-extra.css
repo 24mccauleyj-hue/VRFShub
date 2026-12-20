@@ -1,0 +1,36 @@
+/* Extra styles for the username + password login page (loads after login.css) */
+
+.login-tabs {
+  display: flex;
+  gap: .3rem;
+  margin: 0 0 1.4rem;
+  padding: .3rem;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .04);
+}
+.login-tab {
+  flex: 1;
+  padding: .65rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, .6);
+  cursor: pointer;
+  font: 800 .95rem / 1 var(--font-display, "Barlow Condensed", sans-serif);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  transition: background .2s, color .2s;
+}
+.login-tab:hover { color: #fff; }
+.login-tab[aria-selected="true"] { background: #fff; color: #0a0a0b; }
+.login-tab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.login-fields { display: grid; gap: 1.1rem; }
+.login-fields--spaced { margin-top: 1.4rem; }
+.login-field .login-input { width: 100%; box-sizing: border-box; }
+.login-field .login-row .login-input { width: auto; }
+
+.login-pfprow { display: flex; align-items: center; gap: .9rem; }
+.login-pfprow .login-avatar { width: 3.6rem; height: 3.6rem; border-width: 1px; }
+.login-fields .login-actions { margin-top: .2rem; }

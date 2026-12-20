@@ -28,6 +28,7 @@ const publicFiles = new Map([
   ['/login', ['login.html', 'text/html; charset=utf-8']],
   ['/login.html', ['login.html', 'text/html; charset=utf-8']],
   ['/login.css', ['login.css', 'text/css; charset=utf-8']],
+  ['/login-extra.css', ['login-extra.css', 'text/css; charset=utf-8']],
   ['/login.js', ['login.js', 'text/javascript; charset=utf-8']],
   ['/account.js', ['account.js', 'text/javascript; charset=utf-8']],
   ['/badges.js', ['badges.js', 'text/javascript; charset=utf-8']],
@@ -135,72 +136,79 @@ async function proxyAvatarDownload(response, uid) {
 }
 
 /* ==========================================================================
-   VRFS account login
+   Accounts: username + password
 
-   Two ways in:
-   1. VR code: a player proves an account is theirs by temporarily setting
-      their in-game username to a one-time code.
-   2. Password: once logged in with a VR code, a player can set a password
-      and use it from then on (no VR needed).
-
-   Everything is checked here on the server. Challenges and sessions live in
-   memory: restarting the server logs everyone out. Passwords are saved
-   (hashed with scrypt, never as plain text) in data/accounts.json, so they
-   survive restarts.
-
-   On Render the disk is wiped on every deploy unless you add a persistent
-   disk. If you add one, set the ACCOUNTS_FILE environment variable to a path
-   on that disk, for example /var/data/accounts.json.
+   - People sign up with a username, a password, and a VRFS player ID. The
+     VRFS ID is ONLY used to pick the profile picture. It does not identify
+     the account, so typing someone else's ID gives you their picture and
+     nothing else.
+   - Every account gets its own number (the "ID" shown in the header chip).
+     Badges and the owner dashboard use that number.
+   - Passwords are hashed with scrypt, never stored as plain text.
+   - Accounts are saved in data/users.json. On Render the disk is wiped on
+     every deploy unless you add a persistent disk and set USERS_FILE to a
+     path on it, for example /var/data/users.json.
+   - Sessions live in memory, so restarting the server logs everyone out.
    ========================================================================== */
 
-const CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // no I or O (look like 1 and 0)
-const CODE_DIGITS = '23456789'; // no 0 or 1
-const CHALLENGE_TTL_MS = 10 * 60 * 1000;
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const MAX_VERIFY_ATTEMPTS = 40;
-const VERIFY_COOLDOWN_MS = 2000;
-const START_LIMIT = { max: 20, windowMs: 10 * 60 * 1000 };
-const MAX_STORED = 5000;
-const CHALLENGE_COOKIE = 'vrfs_login';
-const SESSION_COOKIE = 'vrfs_session';
-
+const USERS_FILE = process.env.USERS_FILE || path.join(PROJECT_DIR, 'data', 'users.json');
+const FIRST_ACCOUNT_ID = 1000;
+const USERNAME_RE = /^[A-Za-z0-9_.-]{3,20}$/;
+const PFP_RE = /^\d{1,20}$/;
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 128;
-const PW_WINDOW_MS = 15 * 60 * 1000;
-const PW_MAX_PER_ACCOUNT = 8; // tries per IP + player ID per window
-const PW_MAX_PER_IP = 30; // tries per IP per window
-const ACCOUNTS_FILE = process.env.ACCOUNTS_FILE || path.join(PROJECT_DIR, 'data', 'accounts.json');
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_COOKIE = 'vrfs_session';
+const MAX_STORED = 5000;
 
-const challenges = new Map(); // secret token -> { uid, code, player, expiresAt, attempts, lastAttempt }
-const sessions = new Map(); // session id -> { user, method, expiresAt }
-const startHits = new Map(); // ip -> [timestamps]
-const pwHits = new Map(); // key -> [timestamps]
+const SIGNUP_LIMIT = { max: 10, windowMs: 60 * 60 * 1000 };
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_PER_ACCOUNT = 8; // tries per IP + username per window
+const LOGIN_MAX_PER_IP = 30; // tries per IP per window
 
-/* ---------- Saved passwords ---------- */
+const sessions = new Map(); // session id -> { key, expiresAt }
+const signupHits = new Map(); // ip -> [timestamps]
+const loginHits = new Map(); // key -> [timestamps]
 
-function loadAccounts() {
+/* ---------- Saved accounts ---------- */
+
+function loadUsers() {
+  const empty = { nextId: FIRST_ACCOUNT_ID, users: {} };
+  let raw;
   try {
-    const raw = JSON.parse(fs.readFileSync(ACCOUNTS_FILE, 'utf8'));
-    const clean = {};
-    for (const [uid, record] of Object.entries(raw)) {
-      if (!/^\d{1,20}$/.test(uid) || !record) continue;
-      if (typeof record.salt !== 'string' || typeof record.hash !== 'string') continue;
-      clean[uid] = { salt: record.salt, hash: record.hash, updatedAt: Number(record.updatedAt) || 0 };
-    }
-    return clean;
-  } catch (_) {
-    return {};
+    raw = JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
+  } catch (error) {
+    if (error.code !== 'ENOENT') console.error('Could not read', USERS_FILE, '-', error.message);
+    return empty;
   }
+  const users = {};
+  let nextId = Math.max(Number(raw && raw.nextId) || 0, FIRST_ACCOUNT_ID);
+  for (const [key, r] of Object.entries((raw && raw.users) || {})) {
+    if (!r || typeof r.username !== 'string' || typeof r.salt !== 'string' || typeof r.hash !== 'string') continue;
+    if (!Number.isInteger(r.id) || !PFP_RE.test(String(r.pfpId))) continue;
+    users[key] = {
+      id: r.id,
+      username: r.username,
+      salt: r.salt,
+      hash: r.hash,
+      pfpId: String(r.pfpId),
+      createdAt: Number(r.createdAt) || 0,
+    };
+    nextId = Math.max(nextId, r.id + 1);
+  }
+  return { nextId, users };
 }
 
-let accounts = loadAccounts();
+const db = loadUsers();
 
-function saveAccounts() {
-  fs.mkdirSync(path.dirname(ACCOUNTS_FILE), { recursive: true });
-  const tmp = ACCOUNTS_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(accounts, null, 2));
-  fs.renameSync(tmp, ACCOUNTS_FILE); // atomic, so a crash can't leave a half-written file
+function saveUsers() {
+  fs.mkdirSync(path.dirname(USERS_FILE), { recursive: true });
+  const tmp = USERS_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
+  fs.renameSync(tmp, USERS_FILE); // atomic, so a crash can't leave a half-written file
 }
+
+/* ---------- Passwords ---------- */
 
 const DUMMY_SALT = crypto.randomBytes(16);
 
@@ -216,9 +224,8 @@ async function hashPassword(password) {
   return { salt: salt.toString('hex'), hash: key.toString('hex') };
 }
 
-/** Always does the same work, even for IDs without a password, so timing doesn't leak who has one. */
-async function checkPassword(uid, password) {
-  const record = accounts[uid];
+/** Does the same work even when the username doesn't exist, so timing doesn't reveal which names are taken. */
+async function checkPassword(record, password) {
   const salt = record ? Buffer.from(record.salt, 'hex') : DUMMY_SALT;
   const key = await scryptAsync(password, salt);
   if (!record) return false;
@@ -230,11 +237,6 @@ async function checkPassword(uid, password) {
 
 function randomToken() {
   return crypto.randomBytes(32).toString('base64url');
-}
-
-function randomCode() {
-  const pick = (set) => set[crypto.randomInt(set.length)];
-  return `${pick(CODE_LETTERS)}${pick(CODE_LETTERS)}${pick(CODE_LETTERS)}-${pick(CODE_DIGITS)}${pick(CODE_DIGITS)}${pick(CODE_DIGITS)}`;
 }
 
 function parseCookies(header = '') {
@@ -294,57 +296,196 @@ function hitLimit(map, key, max, windowMs) {
   return 0;
 }
 
-function startLimitWait(ip) {
-  return hitLimit(startHits, ip, START_LIMIT.max, START_LIMIT.windowMs);
-}
-
-function passwordLimitWait(ip, uid) {
-  const wait = hitLimit(pwHits, `ip:${ip}`, PW_MAX_PER_IP, PW_WINDOW_MS) || hitLimit(pwHits, `id:${ip}|${uid}`, PW_MAX_PER_ACCOUNT, PW_WINDOW_MS);
-  dropOldest(pwHits);
-  return wait;
-}
-
 function dropOldest(map) {
   while (map.size > MAX_STORED) map.delete(map.keys().next().value);
 }
 
+function loginLimitWait(ip, key) {
+  const wait = hitLimit(loginHits, `ip:${ip}`, LOGIN_MAX_PER_IP, LOGIN_WINDOW_MS)
+    || hitLimit(loginHits, `id:${ip}|${key}`, LOGIN_MAX_PER_ACCOUNT, LOGIN_WINDOW_MS);
+  dropOldest(loginHits);
+  return wait;
+}
+
 setInterval(() => {
   const now = Date.now();
-  for (const [key, value] of challenges) if (value.expiresAt <= now) challenges.delete(key);
   for (const [key, value] of sessions) if (value.expiresAt <= now) sessions.delete(key);
-  for (const [key, hits] of startHits) {
-    const recent = hits.filter((time) => now - time < START_LIMIT.windowMs);
-    if (recent.length) startHits.set(key, recent);
-    else startHits.delete(key);
+  for (const [key, hits] of signupHits) {
+    const recent = hits.filter((time) => now - time < SIGNUP_LIMIT.windowMs);
+    if (recent.length) signupHits.set(key, recent);
+    else signupHits.delete(key);
   }
-  for (const [key, hits] of pwHits) {
-    const recent = hits.filter((time) => now - time < PW_WINDOW_MS);
-    if (recent.length) pwHits.set(key, recent);
-    else pwHits.delete(key);
+  for (const [key, hits] of loginHits) {
+    const recent = hits.filter((time) => now - time < LOGIN_WINDOW_MS);
+    if (recent.length) loginHits.set(key, recent);
+    else loginHits.delete(key);
   }
 }, 60 * 1000).unref();
 
-/** What the browser is told about a logged-in player. */
-function playerView(player) {
+function avatarUrl(pfpId) {
+  return `https://userpic.vrfs.org/avatar/avatar-pics/${pfpId}.png`;
+}
+
+/** What the browser is told about a logged-in account. uid is the ACCOUNT number, not the VRFS ID. */
+function userView(record) {
   return {
-    uid: player.uid,
-    username: player.username || `Player ${player.uid}`,
-    avatar: player.avatar,
+    uid: String(record.id),
+    username: record.username,
+    avatar: avatarUrl(record.pfpId),
+    pfpId: record.pfpId,
   };
 }
 
-function createSession(user, method) {
+function createSession(key) {
   const id = randomToken();
-  sessions.set(id, { user, method, expiresAt: Date.now() + SESSION_TTL_MS });
+  sessions.set(id, { key, expiresAt: Date.now() + SESSION_TTL_MS });
   dropOldest(sessions);
   return id;
 }
 
-/* ---------- Looking up a player ----------
+function getSession(request) {
+  const id = parseCookies(request.headers.cookie)[SESSION_COOKIE];
+  const session = id && sessions.get(id);
+  if (!session) return null;
+  const record = db.users[session.key];
+  if (session.expiresAt <= Date.now() || !record) {
+    sessions.delete(id);
+    return null;
+  }
+  return { id, key: session.key, record, user: userView(record) };
+}
+
+function sessionCookie(sessionId) {
+  return { 'Set-Cookie': cookieHeader(SESSION_COOKIE, sessionId, SESSION_TTL_MS / 1000) };
+}
+
+/* ---------- Sign up ---------- */
+
+async function handleSignup(request, response) {
+  if (request.method !== 'POST') return sendJson(response, 405, { ok: false, error: 'Use POST to sign up.' });
+  if (!isSameOrigin(request)) return sendJson(response, 403, { ok: false, error: 'This request came from another site.' });
+
+  const wait = hitLimit(signupHits, getClientIp(request), SIGNUP_LIMIT.max, SIGNUP_LIMIT.windowMs);
+  dropOldest(signupHits);
+  if (wait) {
+    return sendJson(response, 429, { ok: false, error: 'Too many sign-ups from this connection. Please try again later.', retryAfter: wait }, { 'Retry-After': String(wait) });
+  }
+
+  let payload;
+  try {
+    payload = await readJsonBody(request);
+  } catch (_) {
+    return sendJson(response, 400, { ok: false, error: 'That request was not valid.' });
+  }
+  const username = typeof payload?.username === 'string' ? payload.username.trim() : '';
+  const password = typeof payload?.password === 'string' ? payload.password : '';
+  const pfpId = String(payload?.pfpId ?? '').trim();
+
+  if (!USERNAME_RE.test(username)) {
+    return sendJson(response, 400, { ok: false, error: 'Usernames are 3 to 20 characters: letters, numbers, dots, dashes and underscores.' });
+  }
+  if (password.length < PASSWORD_MIN) return sendJson(response, 400, { ok: false, error: `Use at least ${PASSWORD_MIN} characters for your password.` });
+  if (password.length > PASSWORD_MAX) return sendJson(response, 400, { ok: false, error: `Use at most ${PASSWORD_MAX} characters for your password.` });
+  if (!PFP_RE.test(pfpId)) return sendJson(response, 400, { ok: false, error: 'Enter the numeric VRFS ID whose picture you want.' });
+
+  const key = username.toLowerCase();
+  if (db.users[key]) return sendJson(response, 409, { ok: false, error: 'That username is taken. Try another one.' });
+
+  let hashed;
+  try {
+    hashed = await hashPassword(password);
+  } catch (_) {
+    return sendJson(response, 500, { ok: false, error: 'Something went wrong. Please try again.' });
+  }
+
+  // Check again: someone else may have taken the name while the password was being hashed.
+  if (db.users[key]) return sendJson(response, 409, { ok: false, error: 'That username is taken. Try another one.' });
+
+  const previousNext = db.nextId;
+  const record = { id: db.nextId, username, ...hashed, pfpId, createdAt: Date.now() };
+  db.users[key] = record;
+  db.nextId += 1;
+  try {
+    saveUsers();
+  } catch (_) {
+    delete db.users[key];
+    db.nextId = previousNext;
+    return sendJson(response, 500, { ok: false, error: 'The account could not be saved. Please try again later.' });
+  }
+
+  const sessionId = createSession(key);
+  sendJson(response, 200, { ok: true, user: userView(record) }, sessionCookie(sessionId));
+}
+
+/* ---------- Log in ---------- */
+
+async function handleLogin(request, response) {
+  if (request.method !== 'POST') return sendJson(response, 405, { ok: false, error: 'Use POST to log in.' });
+  if (!isSameOrigin(request)) return sendJson(response, 403, { ok: false, error: 'This request came from another site.' });
+
+  let payload;
+  try {
+    payload = await readJsonBody(request);
+  } catch (_) {
+    return sendJson(response, 400, { ok: false, error: 'That request was not valid.' });
+  }
+  const username = typeof payload?.username === 'string' ? payload.username.trim() : '';
+  const password = typeof payload?.password === 'string' ? payload.password : '';
+  if (!username || username.length > 40 || !password || password.length > PASSWORD_MAX) {
+    return sendJson(response, 400, { ok: false, error: 'Enter your username and password.' });
+  }
+
+  const key = username.toLowerCase();
+  const wait = loginLimitWait(getClientIp(request), key);
+  if (wait) {
+    return sendJson(response, 429, { ok: false, error: 'Too many tries. Please wait a few minutes and try again.', retryAfter: wait }, { 'Retry-After': String(wait) });
+  }
+
+  const record = db.users[key] || null;
+  let good = false;
+  try {
+    good = await checkPassword(record, password);
+  } catch (_) {
+    return sendJson(response, 500, { ok: false, error: 'Something went wrong. Please try again.' });
+  }
+  if (!good) return sendJson(response, 401, { ok: false, error: 'Wrong username or password.' });
+
+  const sessionId = createSession(key);
+  sendJson(response, 200, { ok: true, user: userView(record) }, sessionCookie(sessionId));
+}
+
+/* ---------- Change picture (must be logged in) ---------- */
+
+async function handleSetAvatar(request, response) {
+  if (request.method !== 'POST') return sendJson(response, 405, { ok: false, error: 'Use POST to change your picture.' });
+  if (!isSameOrigin(request)) return sendJson(response, 403, { ok: false, error: 'This request came from another site.' });
+
+  const session = getSession(request);
+  if (!session) return sendJson(response, 401, { ok: false, error: 'Log in first.' });
+
+  let payload;
+  try {
+    payload = await readJsonBody(request);
+  } catch (_) {
+    return sendJson(response, 400, { ok: false, error: 'That request was not valid.' });
+  }
+  const pfpId = String(payload?.pfpId ?? '').trim();
+  if (!PFP_RE.test(pfpId)) return sendJson(response, 400, { ok: false, error: 'Enter the numeric VRFS ID whose picture you want.' });
+
+  const previous = session.record.pfpId;
+  session.record.pfpId = pfpId;
+  try {
+    saveUsers();
+  } catch (_) {
+    session.record.pfpId = previous;
+    return sendJson(response, 500, { ok: false, error: 'The change could not be saved. Please try again later.' });
+  }
+  sendJson(response, 200, { ok: true, user: userView(session.record) });
+}
+
+/* ---------- Looking up a VRFS player (used by the Player lookup page) ----------
    Usernames come from the VRFS username endpoint (api.vrfs.gg). The community
-   API (API_URL) is a backup for usernames and the source of the picture URL.
-   If neither knows a username, the player is still found and shows as
-   "Player <id>" on the site. */
+   API (API_URL) is a backup for usernames and the source of the picture URL. */
 
 const USERNAME_API_URL = process.env.VRFS_USERNAME_API_URL || 'https://api.vrfs.gg/webhooks/v1/get_username.php';
 const LOOKUP_CACHE_MS = 30 * 1000;
@@ -428,8 +569,7 @@ async function fetchCommunityLookup(uid) {
 /**
  * Look up a player. Resolves to { status, player? } where status is
  * 'ok' (has a username), 'no_username' (exists, no name), 'not_found'
- * or 'unavailable'. Pass { cache: true } for a 30 second cache; leave it off
- * when a fresh answer matters (verifying a username code).
+ * or 'unavailable'.
  */
 async function fetchPlayer(uid, { cache = false } = {}) {
   if (cache) {
@@ -438,7 +578,7 @@ async function fetchPlayer(uid, { cache = false } = {}) {
   }
 
   const [official, community] = await Promise.all([fetchOfficialUsername(uid), fetchCommunityLookup(uid)]);
-  const avatar = community.avatar || `https://userpic.vrfs.org/avatar/avatar-pics/${uid}.png`;
+  const avatar = community.avatar || avatarUrl(uid);
   const username = official.username || community.username || '';
 
   let result;
@@ -459,228 +599,6 @@ async function fetchPlayer(uid, { cache = false } = {}) {
   return result;
 }
 
-function getSession(request) {
-  const id = parseCookies(request.headers.cookie)[SESSION_COOKIE];
-  const session = id && sessions.get(id);
-  if (!session) return null;
-  if (session.expiresAt <= Date.now()) {
-    sessions.delete(id);
-    return null;
-  }
-  return { id, user: session.user, method: session.method };
-}
-
-/* ---------- Login with a VR code ---------- */
-
-async function handleLoginStart(request, response) {
-  if (request.method !== 'POST') return sendJson(response, 405, { error: 'Use POST to start a login.' });
-  if (!isSameOrigin(request)) return sendJson(response, 403, { error: 'This request came from another site.' });
-
-  let payload;
-  try {
-    payload = await readJsonBody(request);
-  } catch (_) {
-    return sendJson(response, 400, { error: 'The login request was not valid JSON.' });
-  }
-  const uid = String(payload?.uid || '');
-  if (!/^\d{1,20}$/.test(uid)) return sendJson(response, 400, { error: 'Enter a numeric player ID.' });
-
-  const wait = startLimitWait(getClientIp(request));
-  if (wait) {
-    return sendJson(response, 429, { error: 'Too many login attempts. Please try again in a few minutes.', retryAfter: wait }, { 'Retry-After': String(wait) });
-  }
-
-  const result = await fetchPlayer(uid);
-  if (result.status === 'not_found') return sendJson(response, 404, { error: 'No player found with that ID.' });
-  if (result.status === 'no_username') return sendJson(response, 422, { error: 'VRFS has no username for that ID right now, so it can\'t be used to log in.' });
-  if (result.status !== 'ok') return sendJson(response, 502, { error: 'The VRFS service could not be reached. Try again in a moment.' });
-
-  // Every start makes a brand-new code. An existing pending code is never handed out again.
-  const oldToken = parseCookies(request.headers.cookie)[CHALLENGE_COOKIE];
-  if (oldToken) challenges.delete(oldToken);
-
-  const token = randomToken();
-  const code = randomCode();
-  challenges.set(token, {
-    uid,
-    code,
-    player: result.player,
-    expiresAt: Date.now() + CHALLENGE_TTL_MS,
-    attempts: 0,
-    lastAttempt: 0,
-  });
-  dropOldest(challenges);
-
-  sendJson(response, 200, {
-    ok: true,
-    code,
-    expiresIn: CHALLENGE_TTL_MS / 1000,
-    player: playerView(result.player),
-  }, { 'Set-Cookie': cookieHeader(CHALLENGE_COOKIE, token, CHALLENGE_TTL_MS / 1000) });
-}
-
-async function handleLoginVerify(request, response) {
-  if (request.method !== 'POST') return sendJson(response, 405, { error: 'Use POST to check a login.' });
-  if (!isSameOrigin(request)) return sendJson(response, 403, { error: 'This request came from another site.' });
-
-  const token = parseCookies(request.headers.cookie)[CHALLENGE_COOKIE];
-  const challenge = token && challenges.get(token);
-  if (!challenge) {
-    return sendJson(response, 400, { ok: false, reason: 'no_challenge', error: 'There is no login in progress. Start again to get a new code.' });
-  }
-
-  const now = Date.now();
-  if (challenge.expiresAt <= now) {
-    challenges.delete(token);
-    return sendJson(response, 410, { ok: false, reason: 'expired', error: 'That code has expired. Start again to get a new one.' }, { 'Set-Cookie': clearCookie(CHALLENGE_COOKIE) });
-  }
-  if (now - challenge.lastAttempt < VERIFY_COOLDOWN_MS) {
-    return sendJson(response, 429, { ok: false, reason: 'slow_down', error: 'Give it a couple of seconds, then check again.' });
-  }
-  challenge.lastAttempt = now;
-  challenge.attempts += 1;
-  if (challenge.attempts > MAX_VERIFY_ATTEMPTS) {
-    challenges.delete(token);
-    return sendJson(response, 429, { ok: false, reason: 'too_many', error: 'Too many checks. Start again to get a new code.' }, { 'Set-Cookie': clearCookie(CHALLENGE_COOKIE) });
-  }
-
-  // Always ask for a fresh answer here (no cache), so a rename shows up straight away.
-  const result = await fetchPlayer(challenge.uid);
-  if (result.status === 'not_found') return sendJson(response, 404, { ok: false, reason: 'not_found', error: 'That player could not be found any more.' });
-  if (result.status === 'no_username') return sendJson(response, 200, { ok: false, reason: 'mismatch', seen: '(no username shown yet)' });
-  if (result.status !== 'ok') return sendJson(response, 502, { ok: false, reason: 'unavailable', error: 'The VRFS service could not be reached. Try again in a moment.' });
-
-  const seen = result.player.username;
-  if (seen.trim().toUpperCase() !== challenge.code) {
-    return sendJson(response, 200, { ok: false, reason: 'mismatch', seen });
-  }
-
-  // Match: the challenge is used up and a session begins. The profile shown on
-  // the site is the one captured at the start, before the name became the code.
-  challenges.delete(token);
-  const user = playerView(challenge.player);
-  const sessionId = createSession(user, 'vr');
-
-  sendJson(response, 200, { ok: true, user, method: 'vr', hasPassword: Boolean(accounts[user.uid]) }, {
-    'Set-Cookie': [
-      cookieHeader(SESSION_COOKIE, sessionId, SESSION_TTL_MS / 1000),
-      clearCookie(CHALLENGE_COOKIE),
-    ],
-  });
-}
-
-/* ---------- Login with a password ---------- */
-
-async function handlePasswordLogin(request, response) {
-  if (request.method !== 'POST') return sendJson(response, 405, { error: 'Use POST to log in.' });
-  if (!isSameOrigin(request)) return sendJson(response, 403, { error: 'This request came from another site.' });
-
-  let payload;
-  try {
-    payload = await readJsonBody(request);
-  } catch (_) {
-    return sendJson(response, 400, { ok: false, error: 'The login request was not valid JSON.' });
-  }
-  const uid = String(payload?.uid || '');
-  const password = typeof payload?.password === 'string' ? payload.password : '';
-  if (!/^\d{1,20}$/.test(uid)) return sendJson(response, 400, { ok: false, error: 'Enter a numeric player ID.' });
-  if (!password || password.length > PASSWORD_MAX) return sendJson(response, 400, { ok: false, error: 'Enter your password.' });
-
-  const wait = passwordLimitWait(getClientIp(request), uid);
-  if (wait) {
-    return sendJson(response, 429, { ok: false, error: 'Too many password tries. Please wait a few minutes and try again, or use the VR code.', retryAfter: wait }, { 'Retry-After': String(wait) });
-  }
-
-  let good = false;
-  try {
-    good = await checkPassword(uid, password);
-  } catch (_) {
-    return sendJson(response, 500, { ok: false, error: 'Something went wrong. Please try again.' });
-  }
-  if (!good) {
-    return sendJson(response, 401, { ok: false, error: 'Wrong ID or password. If you have not set a password yet, log in with the VR code instead.' });
-  }
-
-  // Get the picture and name for the header. If VRFS can't be reached, still let them in.
-  const result = await fetchPlayer(uid, { cache: true });
-  const player = result.player || { uid, username: null, avatar: `https://userpic.vrfs.org/avatar/avatar-pics/${uid}.png` };
-  const user = playerView(player);
-  const sessionId = createSession(user, 'password');
-
-  const oldToken = parseCookies(request.headers.cookie)[CHALLENGE_COOKIE];
-  if (oldToken) challenges.delete(oldToken);
-
-  sendJson(response, 200, { ok: true, user, method: 'password', hasPassword: true }, {
-    'Set-Cookie': [
-      cookieHeader(SESSION_COOKIE, sessionId, SESSION_TTL_MS / 1000),
-      clearCookie(CHALLENGE_COOKIE),
-    ],
-  });
-}
-
-/* ---------- Set or change a password (must be logged in) ----------
-   Logged in with a VR code: can set or reset the password freely
-   (that is the "forgot my password" route).
-   Logged in with a password: must give the current password to change it. */
-
-async function handleSetPassword(request, response) {
-  if (request.method !== 'POST') return sendJson(response, 405, { error: 'Use POST to set a password.' });
-  if (!isSameOrigin(request)) return sendJson(response, 403, { error: 'This request came from another site.' });
-
-  const session = getSession(request);
-  if (!session) return sendJson(response, 401, { ok: false, error: 'Log in first.' });
-
-  let payload;
-  try {
-    payload = await readJsonBody(request);
-  } catch (_) {
-    return sendJson(response, 400, { ok: false, error: 'That request was not valid.' });
-  }
-  const password = typeof payload?.password === 'string' ? payload.password : '';
-  const current = typeof payload?.current === 'string' ? payload.current : '';
-  if (password.length < PASSWORD_MIN) return sendJson(response, 400, { ok: false, error: `Use at least ${PASSWORD_MIN} characters.` });
-  if (password.length > PASSWORD_MAX) return sendJson(response, 400, { ok: false, error: `Use at most ${PASSWORD_MAX} characters.` });
-
-  const uid = String(session.user.uid);
-
-  if (accounts[uid] && session.method !== 'vr') {
-    const wait = passwordLimitWait(getClientIp(request), uid);
-    if (wait) return sendJson(response, 429, { ok: false, error: 'Too many tries. Please wait a few minutes.', retryAfter: wait }, { 'Retry-After': String(wait) });
-    if (!current) return sendJson(response, 403, { ok: false, error: 'Enter your current password.' });
-    let same = false;
-    try {
-      same = await checkPassword(uid, current);
-    } catch (_) {
-      return sendJson(response, 500, { ok: false, error: 'Something went wrong. Please try again.' });
-    }
-    if (!same) return sendJson(response, 403, { ok: false, error: 'Your current password is wrong.' });
-  }
-
-  let record;
-  try {
-    record = await hashPassword(password);
-  } catch (_) {
-    return sendJson(response, 500, { ok: false, error: 'Something went wrong. Please try again.' });
-  }
-
-  const previous = accounts[uid];
-  accounts[uid] = { ...record, updatedAt: Date.now() };
-  try {
-    saveAccounts();
-  } catch (_) {
-    if (previous) accounts[uid] = previous;
-    else delete accounts[uid];
-    return sendJson(response, 500, { ok: false, error: 'The password could not be saved. Check that the data folder can be written to.' });
-  }
-
-  // Log this player out everywhere else.
-  for (const [id, other] of sessions) {
-    if (String(other.user.uid) === uid && id !== session.id) sessions.delete(id);
-  }
-
-  sendJson(response, 200, { ok: true, hasPassword: true });
-}
-
 /* ---------- Server ---------- */
 
 const server = http.createServer(async (request, response) => {
@@ -689,17 +607,14 @@ const server = http.createServer(async (request, response) => {
   // Badges + owner dashboard API (see badges-api.js)
   if (await handleBadges(request, response, requestUrl)) return;
 
-  if (requestUrl.pathname === '/api/login/start') return handleLoginStart(request, response);
-  if (requestUrl.pathname === '/api/login/verify') return handleLoginVerify(request, response);
-  if (requestUrl.pathname === '/api/login/password') return handlePasswordLogin(request, response);
-  if (requestUrl.pathname === '/api/account/password') return handleSetPassword(request, response);
+  if (requestUrl.pathname === '/api/signup') return handleSignup(request, response);
+  if (requestUrl.pathname === '/api/login') return handleLogin(request, response);
+  if (requestUrl.pathname === '/api/account/avatar') return handleSetAvatar(request, response);
 
   if (requestUrl.pathname === '/api/session') {
     if (request.method !== 'GET') return sendJson(response, 405, { error: 'Use GET to read the session.' });
     const session = getSession(request);
-    return sendJson(response, 200, session
-      ? { ok: true, user: session.user, method: session.method, hasPassword: Boolean(accounts[String(session.user.uid)]) }
-      : { ok: false });
+    return sendJson(response, 200, session ? { ok: true, user: session.user } : { ok: false });
   }
 
   if (requestUrl.pathname === '/api/logout') {
