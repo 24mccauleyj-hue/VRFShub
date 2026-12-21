@@ -1,0 +1,99 @@
+/* ==========================================================================
+   HOME PAGE RESTYLE: paste at the very bottom of hub.css
+   Only affects the page that has .hub-hero, so login and owner stay the same.
+   ========================================================================== */
+
+.hub-body:has(.hub-hero) {
+  --pane: linear-gradient(180deg, rgba(255,255,255,.085), rgba(255,255,255,.035));
+  --edge: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.09), 0 30px 60px -30px #000;
+  --frost: blur(30px) saturate(1.3);
+  background: #0c0d0f;
+
+  /* Two floodlights, then real pitch markings for the glass to blur */
+  &::before {
+    background:
+      radial-gradient(38% 46% at 8% -4%, rgba(225,235,255,.22), transparent 70%),
+      radial-gradient(38% 46% at 92% -4%, rgba(225,235,255,.16), transparent 70%),
+      radial-gradient(circle at 50% 62%, transparent 0 219px, rgba(255,255,255,.13) 220px 222px, transparent 223px),
+      linear-gradient(rgba(255,255,255,.13), rgba(255,255,255,.13)) 0 62% / 100% 2px no-repeat,
+      repeating-linear-gradient(90deg, rgba(255,255,255,.022) 0 110px, transparent 110px 220px);
+  }
+  &::after, .hub-topline, .hub-poster::after, .poster-ring, .poster-lines, .poster-top { display: none; }
+
+  .hub-shell { width: min(100% - 2.5rem, 1120px); }
+  .hub-header { border: 0; }
+  .hub-main { padding-top: .75rem; }
+
+  .hub-hero, .hub-poster, .tool-card, .hub-next {
+    background: var(--pane);
+    box-shadow: var(--edge);
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+    &::before { display: none; }
+  }
+
+  /* Hero */
+  .hub-hero { min-height: 0; grid-template-columns: 1.2fr .8fr; padding: clamp(1.5rem, 5vw, 4rem); border-radius: 28px; }
+  .hub-kicker { display: none; }
+  .hub-hero h1 { margin: 0; font-size: clamp(4rem, 9vw, 7.5rem); line-height: .86; letter-spacing: -.01em; }
+  .hub-hero h1 em { background: none; color: #fff; animation: none; }
+  .hub-lede { max-width: 30rem; font-size: 1.05rem; line-height: 1.65; }
+  .hub-button { padding: 1.05rem 1.6rem; border-radius: 14px; box-shadow: 0 12px 30px -10px rgba(255,255,255,.35); font-size: .85rem; }
+  .hub-button::after, .hub-button span, .hub-text-link span { display: none; }
+  .hub-text-link { font-size: .85rem; }
+  .hub-proof { font-size: .75rem; }
+  .proof-mark, .hub-proof i:first-of-type { display: none; }
+
+  .hub-poster { min-height: 320px; justify-content: center; gap: 1.5rem; border-radius: 16px; }
+  .poster-center { flex: 0; }
+  .poster-center p { display: none; }
+  .poster-center img { width: min(80%, 260px); }
+  .poster-bottom { justify-content: center; letter-spacing: .02em; text-transform: none; font-size: .7rem; font-weight: 600; }
+
+  /* Facts: a quiet line, not another box */
+  .hub-stats { margin: 1.5rem .5rem 4rem; padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; &::before { display: none; } }
+  .hub-stats span { font-size: .8rem; }
+
+  /* Tools */
+  .section-heading h2 { margin: 0; font-size: clamp(2.2rem, 4vw, 3rem); }
+  .section-heading > p { font-size: .85rem; }
+  .tool-grid { gap: 1rem; }
+  .tool-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto 1fr auto;
+    column-gap: 1.25rem;
+    align-content: start;
+    min-height: 240px;
+    padding: 1.75rem;
+    border-radius: 22px;
+    transition: background .2s, box-shadow .2s;
+  }
+  .tool-card::after, .tool-card__top, .tool-card__link b { display: none; }
+  .tool-card:hover, .tool-card:focus-visible {
+    transform: none;
+    background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.06));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 0 0 1px rgba(255,255,255,.22), 0 30px 60px -30px #000;
+  }
+  .tool-icon { grid-row: 1 / span 3; margin: 0; }
+  .tool-card:hover .tool-icon { transform: none; }
+  .tool-card h3, .tool-card > p, .tool-card__link, .tool-card__note { grid-column: 2; }
+  .tool-card h3 { font-size: 2rem; line-height: 1; }
+  .tool-card > p { font-size: .9rem; }
+  .tool-card__link { justify-self: start; align-self: end; padding: .6rem 1rem; border-radius: 10px; background: rgba(255,255,255,.12); font-size: .8rem; transition: background .2s, color .2s; }
+  .tool-card:hover .tool-card__link { background: #fff; color: #0a0a0b; }
+  .tool-card__note { font-size: .72rem; }
+
+  .hub-next { grid-template-columns: 1fr; border-radius: 16px; }
+  .hub-next__index, .hub-next__mark { display: none; }
+
+  @media (max-width: 800px) {
+    .hub-hero { grid-template-columns: 1fr; border-radius: 22px; }
+    .hub-poster { min-height: 220px; }
+    .tool-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 480px) {
+    .tool-card { column-gap: .9rem; padding: 1.2rem; }
+    .tool-icon { width: 44px; height: 44px; border-radius: 13px; }
+  }
+}
