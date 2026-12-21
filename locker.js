@@ -3,7 +3,7 @@
 
   const API_LOOKUP = "/api/lookup";
   const API_CHECK = "/api/check";
-  const BATCH_SIZE = 5; // must not be higher than the limit in server.js
+  const BATCH_SIZE = 50;
   const THUMB_BASE = "https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/";
   const AVATAR_FALLBACK = "https://vrfs.sebyplay.xyz/lockerchecker/assets/img/default-avatar.svg";
   const els = {
@@ -402,3 +402,167 @@
   function setScanLoading(loading) {
     els.scanButton.disabled = loading;
     els.scanButton.classList.toggle("is-loading", loading);
+    els.scanButton.setAttribute("aria-busy", String(loading));
+    els.checkButton.disabled = loading || cooldown > 0;
+  }
+
+  function updateScanProgress(done, total) {
+    const percent = total ? Math.round((done / total) * 100) : 0;
+    els.lockerProgressFill.style.width = `${percent}%`;
+    els.lockerProgressText.textContent = `Checking items… ${done.toLocaleString()} / ${total.toLocaleString()}`;
+  }
+
+  function updateLockerCounts() {
+    let owned = 0;
+    let missing = 0;
+    let unknown = 0;
+    for (const value of lockerResults.values()) {
+      if (value === true) owned += 1;
+      else if (value === false) missing += 1;
+      else unknown += 1;
+    }
+    const checked = lockerResults.size;
+    els.countOwned.textContent = owned.toLocaleString();
+    els.countMissing.textContent = missing.toLocaleString();
+    els.countAll.textContent = checked.toLocaleString();
+
+    let text = `${owned.toLocaleString()} owned out of ${items.length.toLocaleString()} items`;
+    if (checked < items.length) text = `${owned.toLocaleString()} owned so far · ${checked.toLocaleString()} of ${items.length.toLocaleString()} checked`;
+    if (unknown) text += ` · ${unknown.toLocaleString()} couldn’t be confirmed`;
+    els.lockerSummary.textContent = text;
+  }
+
+  function renderLocker() {
+    updateLockerCounts();
+    const fragment = document.createDocumentFragment();
+    let shown = 0;
+    for (const item of items) {
+      if (!lockerResults.has(item.sku)) continue;
+      const value = lockerResults.get(item.sku);
+      if (lockerFilter === "owned" && value !== true) continue;
+      if (lockerFilter === "missing" && value !== false) continue;
+      fragment.append(makeItemCard(item, value));
+      shown += 1;
+    }
+    els.lockerGrid.replaceChildren(fragment);
+    els.lockerEmpty.textContent = lockerFilter === "owned" ? "No owned items to show." : lockerFilter === "missing" ? "No missing items to show." : "Nothing to show yet.";
+    els.lockerEmpty.hidden = scanning || shown !== 0;
+  }
+
+  function setLockerFilter(filter) {
+    lockerFilter = filter;
+    els.lockerTabs.forEach((tab) => {
+      const active = tab.dataset.filter === filter;
+      tab.classList.toggle("locker-tab--active", active);
+      tab.setAttribute("aria-pressed", String(active));
+    });
+    renderLocker();
+  }
+
+  async function scanLocker() {
+    if (scanning || cooldown > 0) return;
+    const uid = els.playerId.value.replace(/\D+/g, "");
+    if (!uid) {
+      showStatus("Enter the player’s numeric ID first.", "error");
+      els.playerId.focus();
+      return;
+    }
+    if (!items.length) {
+      showStatus("The item catalogue hasn’t loaded yet. Try again in a moment.", "error");
+      return;
+    }
+
+    if (requestController) requestController.abort();
+    scanController = new AbortController();
+    const { signal } = scanController;
+    scanning = true;
+    setScanLoading(true);
+    els.result.hidden = true;
+    lockerResults = new Map();
+    els.lockerSection.hidden = false;
+    els.lockerProgress.hidden = false;
+    els.lockerKicker.textContent = "THEIR COLLECTION";
+    updateScanProgress(0, items.length);
+    setLockerFilter("owned");
+    els.lockerSection.scrollIntoView({ block: "start" });
+    showStatus("Loading the player…", "loading");
+
+    let profileAvailable = false;
+    try {
+      try {
+        const { response, data } = await requestJson(`${API_LOOKUP}?uid=${encodeURIComponent(uid)}`, { signal });
+        if (response.ok && data && data.ok === true) profileAvailable = showPlayer(data, uid);
+        else showPlayer(null, uid);
+      } catch (error) {
+        if (error.name === "AbortError") throw error;
+        showPlayer(null, uid);
+      }
+      els.lockerKicker.textContent = profileAvailable ? `${els.username.textContent.toUpperCase()}’S COLLECTION` : `PLAYER ${uid}`;
+
+      let done = 0;
+      let batchIndex = 0;
+      for (let i = 0; i < items.length; i += BATCH_SIZE) {
+        const chunk = items.slice(i, i + BATCH_SIZE);
+        showStatus("Scanning the locker…", "loading");
+        const data = await checkBatch(uid, chunk.map((entry) => entry.sku), signal);
+        const results = data.results || {};
+        const degraded = data.health === "degraded";
+        for (const item of chunk) {
+          let value = null;
+          if (!(degraded && !(item.sku in results))) {
+            if (results[item.sku] === true) value = true;
+            else if (results[item.sku] === false) value = false;
+          }
+          lockerResults.set(item.sku, value);
+        }
+        done += chunk.length;
+        updateScanProgress(done, items.length);
+        if (batchIndex % 5 === 4) renderLocker();
+        else updateLockerCounts();
+        batchIndex += 1;
+      }
+      showStatus(profileAvailable ? `Locker scan complete for ${els.username.textContent}.` : "Locker scan complete. Player profile details weren’t available.", profileAvailable ? "success" : "");
+    } catch (error) {
+      if (error.name === "AbortError") showStatus("Scan cancelled. Showing what was checked so far.");
+      else showStatus(error.message || "Couldn’t complete the locker scan.", "error");
+    } finally {
+      scanning = false;
+      scanController = null;
+      setScanLoading(false);
+      els.lockerProgress.hidden = true;
+      renderLocker();
+    }
+  }
+
+  async function loadCatalog() {
+    showStatus("Loading the item catalogue…", "loading");
+    try {
+      const response = await fetch("/data/items.json", { headers: { Accept: "application/json" } });
+      if (!response.ok) throw new Error("Couldn’t load data/items.json from the local server.");
+      const data = await response.json();
+      if (!Array.isArray(data)) throw new Error("The item catalogue isn’t a valid list.");
+      items = data.filter((item) => item && item.sku);
+      els.itemCount.textContent = items.length.toLocaleString();
+      populateSections();
+      renderItems();
+      showStatus("Catalogue loaded. Choose an item, then check a player ID.", "success");
+    } catch (error) {
+      showStatus(error.message || "Couldn’t load the item catalogue.", "error");
+    }
+  }
+
+  els.itemGrid.addEventListener("click", (event) => {
+    const card = event.target.closest(".item-card");
+    if (card) selectItem(card.dataset.sku);
+  });
+  els.itemSearch.addEventListener("input", renderItems);
+  els.section.addEventListener("change", renderItems);
+  els.hideFree.addEventListener("change", renderItems);
+  els.clearSelection.addEventListener("click", clearSelection);
+  els.form.addEventListener("submit", handleCheck);
+  els.scanButton.addEventListener("click", scanLocker);
+  els.lockerCancel.addEventListener("click", () => { if (scanController) scanController.abort(); });
+  els.lockerTabs.forEach((tab) => tab.addEventListener("click", () => setLockerFilter(tab.dataset.filter)));
+
+  loadCatalog();
+})();
