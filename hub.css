@@ -663,3 +663,15 @@
     transition: none !important;
   }
 }
+
+
+/* Centre the logo in the home page panel */
+.poster-center {
+  width: 100%;
+}
+
+.poster-center img {
+  margin: 0 auto;
+  box-shadow: none;
+  filter: drop-shadow(0 14px 20px rgba(0, 0, 0, .55));
+}
