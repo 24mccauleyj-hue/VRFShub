@@ -1,31 +1,20 @@
 'use strict';
 
-/* ==========================================================================
-   VRFS Hub: live chat (plain Node, no extra packages needed)
-
-   GET  /api/chat/stream   live feed of messages (anyone can read)
-   POST /api/chat/send     { text }            (must be logged in)
-   POST /api/chat/delete   { id }              (chat admins only)
-   POST /api/chat/mute     { uid, minutes }    (chat admins only)
-
-   Who can speak: any player who is logged in. Their name comes from their
-   login, so nobody can pretend to be someone else.
-
-   Chat admins: set the CHAT_ADMINS environment variable on Render to a
-   comma-separated list of player IDs, for example  123456,789012
-
-   Messages are kept in memory (the last 60), so a restart clears the chat.
-   ========================================================================== */
+/* VRFS Hub: live chat. Every message is saved to CHAT_FILE (one per line).
+   On Render, set CHAT_FILE to a path on a persistent disk, e.g. /var/data/chat.jsonl,
+   or the messages are wiped on every deploy or restart. */
 
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 
+const FILE = process.env.CHAT_FILE || path.join(__dirname, 'data', 'chat.jsonl');
 const MAX_LENGTH = 300;
-const HISTORY_SIZE = 60;
 const MAX_STREAMS = 500;
 const MAX_STREAMS_PER_IP = 8;
-const HEARTBEAT_MS = 20 * 1000; // keeps the connection alive through Render's proxy
-const MIN_GAP_MS = 1500; // wait between two messages from one player
-const REPEAT_WINDOW_MS = 30 * 1000; // same message twice in a row is blocked within this time
+const HEARTBEAT_MS = 20 * 1000;
+const MIN_GAP_MS = 1500;
+const REPEAT_WINDOW_MS = 30 * 1000;
 const USER_BURST = { max: 8, windowMs: 30 * 1000 };
 const IP_BURST = { max: 20, windowMs: 30 * 1000 };
 const MAX_MUTE_MINUTES = 24 * 60;
@@ -33,13 +22,9 @@ const MAX_TRACKED = 5000;
 const UID_RE = /^\d{1,20}$/;
 
 const ADMIN_IDS = new Set(
-  String(process.env.CHAT_ADMINS || '')
-    .split(',')
-    .map((id) => id.trim())
-    .filter((id) => UID_RE.test(id)),
+  String(process.env.CHAT_ADMINS || '').split(',').map((id) => id.trim()).filter((id) => UID_RE.test(id)),
 );
 
-/** Tidies a message: one line of text, no invisible control characters. */
 function cleanText(value) {
   return String(value || '')
     .replace(/\s+/g, ' ')
@@ -47,19 +32,54 @@ function cleanText(value) {
     .trim();
 }
 
+function loadHistory() {
+  let raw = '';
+  try {
+    raw = fs.readFileSync(FILE, 'utf8');
+  } catch (error) {
+    if (error.code !== 'ENOENT') console.error('Could not read chat:', error.message);
+  }
+  const messages = [];
+  for (const line of raw.split('\n')) {
+    try {
+      const message = JSON.parse(line);
+      if (message && message.id && message.text) messages.push(message);
+    } catch (_) {
+      /* skip blank or broken lines */
+    }
+  }
+  return messages;
+}
+
 module.exports = function createChat({ getSession, isSameOrigin, getClientIp, readJsonBody, sendJson }) {
-  const history = []; // newest last
-  const clients = new Map(); // response -> { ip }
-  const lastMessage = new Map(); // uid -> { time, text }
+  const history = loadHistory(); // oldest first
+  const clients = new Map();
+  const lastMessage = new Map();
   const userHits = new Map();
   const ipHits = new Map();
-  const muted = new Map(); // uid -> time the mute ends
+  const muted = new Map();
 
-  function isAdmin(session) {
-    return Boolean(session) && ADMIN_IDS.has(String(session.user.uid));
+  function saveNew(message) {
+    try {
+      fs.mkdirSync(path.dirname(FILE), { recursive: true });
+      fs.appendFileSync(FILE, JSON.stringify(message) + '\n');
+    } catch (error) {
+      console.error('Could not save chat:', error.message);
+    }
   }
 
-  /** Records a hit. Returns true if the limit has been reached. */
+  function saveAll() {
+    try {
+      fs.mkdirSync(path.dirname(FILE), { recursive: true });
+      fs.writeFileSync(FILE + '.tmp', history.map((m) => JSON.stringify(m) + '\n').join(''));
+      fs.renameSync(FILE + '.tmp', FILE);
+    } catch (error) {
+      console.error('Could not save chat:', error.message);
+    }
+  }
+
+  const isAdmin = (session) => Boolean(session) && ADMIN_IDS.has(String(session.user.uid));
+
   function tooMany(map, key, { max, windowMs }) {
     const now = Date.now();
     const hits = (map.get(key) || []).filter((time) => now - time < windowMs);
@@ -82,8 +102,6 @@ module.exports = function createChat({ getSession, isSameOrigin, getClientIp, re
     }
   }, 60 * 1000).unref();
 
-  /* ---------- Live feed ---------- */
-
   function write(response, event, data) {
     response.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   }
@@ -98,9 +116,7 @@ module.exports = function createChat({ getSession, isSameOrigin, getClientIp, re
     }
   }
 
-  function broadcastOnline() {
-    broadcast('online', { count: clients.size });
-  }
+  const broadcastOnline = () => broadcast('online', { count: clients.size });
 
   function openStream(request, response) {
     const ip = getClientIp(request);
@@ -122,30 +138,17 @@ module.exports = function createChat({ getSession, isSameOrigin, getClientIp, re
     response.write('retry: 3000\n\n');
 
     clients.set(response, { ip });
-    write(response, 'hello', {
-      user: session ? session.user : null,
-      admin: isAdmin(session),
-      maxLength: MAX_LENGTH,
-    });
+    write(response, 'hello', { user: session ? session.user : null, admin: isAdmin(session), maxLength: MAX_LENGTH });
     write(response, 'history', history);
     broadcastOnline();
 
-    const beat = setInterval(() => {
-      try {
-        response.write(': ping\n\n');
-      } catch (_) {
-        /* the close handler below cleans up */
-      }
-    }, HEARTBEAT_MS);
-
+    const beat = setInterval(() => response.write(': ping\n\n'), HEARTBEAT_MS);
     response.on('close', () => {
       clearInterval(beat);
       clients.delete(response);
       broadcastOnline();
     });
   }
-
-  /* ---------- Posting ---------- */
 
   async function readBody(request, response) {
     try {
@@ -159,10 +162,8 @@ module.exports = function createChat({ getSession, isSameOrigin, getClientIp, re
   async function handleSend(request, response) {
     if (request.method !== 'POST') return sendJson(response, 405, { ok: false, error: 'Use POST.' });
     if (!isSameOrigin(request)) return sendJson(response, 403, { ok: false, error: 'This request came from another site.' });
-
     const session = getSession(request);
     if (!session) return sendJson(response, 401, { ok: false, error: 'Log in to join the chat.' });
-
     const body = await readBody(request, response);
     if (!body) return;
 
@@ -201,28 +202,27 @@ module.exports = function createChat({ getSession, isSameOrigin, getClientIp, re
       time: now,
     };
     history.push(message);
-    while (history.length > HISTORY_SIZE) history.shift();
+    saveNew(message);
     broadcast('message', message);
     sendJson(response, 200, { ok: true });
   }
 
-  /* ---------- Moderation (chat admins only) ---------- */
-
   async function handleAdminAction(request, response, action) {
     if (request.method !== 'POST') return sendJson(response, 405, { ok: false, error: 'Use POST.' });
     if (!isSameOrigin(request)) return sendJson(response, 403, { ok: false, error: 'This request came from another site.' });
-
     const session = getSession(request);
     if (!session) return sendJson(response, 401, { ok: false, error: 'Log in first.' });
     if (!isAdmin(session)) return sendJson(response, 403, { ok: false, error: 'Chat admins only.' });
-
     const body = await readBody(request, response);
     if (!body) return;
 
     if (action === 'delete') {
       const id = String(body.id || '');
       const index = history.findIndex((message) => message.id === id);
-      if (index >= 0) history.splice(index, 1);
+      if (index >= 0) {
+        history.splice(index, 1);
+        saveAll();
+      }
       broadcast('delete', { id });
       return sendJson(response, 200, { ok: true });
     }
@@ -235,9 +235,6 @@ module.exports = function createChat({ getSession, isSameOrigin, getClientIp, re
     return sendJson(response, 200, { ok: true, minutes });
   }
 
-  /* ---------- Main handler ----------
-     Returns true if it handled the request, false if the server should carry on. */
-
   return async function handleChat(request, response, url) {
     const route = url.pathname;
     if (!route.startsWith('/api/chat/')) return false;
@@ -245,22 +242,15 @@ module.exports = function createChat({ getSession, isSameOrigin, getClientIp, re
     if (route === '/api/chat/stream') {
       if (request.method !== 'GET') sendJson(response, 405, { error: 'Use GET.' });
       else openStream(request, response);
-      return true;
-    }
-    if (route === '/api/chat/send') {
+    } else if (route === '/api/chat/send') {
       await handleSend(request, response);
-      return true;
-    }
-    if (route === '/api/chat/delete') {
+    } else if (route === '/api/chat/delete') {
       await handleAdminAction(request, response, 'delete');
-      return true;
-    }
-    if (route === '/api/chat/mute') {
+    } else if (route === '/api/chat/mute') {
       await handleAdminAction(request, response, 'mute');
-      return true;
+    } else {
+      sendJson(response, 404, { ok: false, error: 'Not found.' });
     }
-
-    sendJson(response, 404, { ok: false, error: 'Not found.' });
     return true;
   };
 };
