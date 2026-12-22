@@ -1326,6 +1326,13 @@ const server = http.createServer(async (request, response) => {
 
       const session = await getSession(request);
 
+      // Remember VRFS usernames so the owner can give badges by name.
+      if (session && session.user.vrfs) {
+        await redis
+          .command("HSET", "vrfs:names", session.user.username.toLowerCase(), session.user.uid)
+          .catch(() => {});
+      }
+
       return sendJson(
         response,
         200,
