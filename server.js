@@ -1,4 +1,3 @@
-
 "use strict";
 
 const http = require("node:http");
@@ -50,6 +49,7 @@ const publicFiles = new Map([
   ["/owner.js", ["owner.js", JS]],
   ["/chat.js", ["chat.js", JS]],
   ["/password.js", ["password.js", JS]],
+  ["/xmas.js", ["xmas.js", JS]],
   ["/data/items.json", ["data/items.json", "application/json; charset=utf-8"]],
   ["/assets/img/vrfs-logo.png", ["assets/img/vrfs-logo.png", "image/png"]],
   ["/assets/img/badges/dev.png", ["assets/img/badges/dev.png", "image/png"]],
@@ -1484,7 +1484,9 @@ const server = http.createServer(async (request, response) => {
         "Cache-Control": "no-cache",
       });
 
-      response.end(content);
+      response.end(contentType === HTML
+        ? String(content).replace("</head>", '  <script src="/xmas.js" defer></script>\n</head>')
+        : content);
     });
   } catch (error) {
     console.error("Request error:", error);
