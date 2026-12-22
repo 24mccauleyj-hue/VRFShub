@@ -74,6 +74,11 @@ html.xmas .login-title em,
 html.xmas .locker-hero h1 span { color: var(--x-gold); }
 html.xmas .logo span { background-image: linear-gradient(100deg, var(--x-cream), var(--x-gold)); }
 
+/* Christmas logo beside the VRFS logo */
+.xmas-x { font:600 1.1rem/1 "Inter",sans-serif; letter-spacing:0; color:#d9b97a; border:0 !important; padding:0 !important; }
+html.xmas img.xmas-logo { display:block; width:48px; height:48px; border-radius:0; box-shadow:none; object-fit:contain; }
+@media (max-width:480px) { html.xmas img.xmas-logo { width:36px; height:36px; } }
+
 /* Countdown */
 .xmas-timer {
   display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1.2rem;
@@ -107,6 +112,23 @@ html.xmas .logo span { background-image: linear-gradient(100deg, var(--x-cream),
   garland.className = "xmas-lights";
   garland.setAttribute("aria-hidden", "true");
   add(document.body, garland);
+
+  /* "VRFS x Christmas logo" in the top-left of every page (not the footer) */
+  document.querySelectorAll(".hub-header .hub-brand, .locker-brand, .lookup-brand").forEach((brand) => {
+    const vrfs = brand.querySelector('img[src$="vrfs-logo.png"]');
+    if (!vrfs) return;
+    const after = (vrfs.closest(".logo-egg") || vrfs).nextSibling;
+    const cross = document.createElement("span");
+    cross.className = "xmas-x";
+    cross.textContent = "\u00d7";
+    cross.setAttribute("aria-hidden", "true");
+    const logo = document.createElement("img");
+    logo.className = "xmas-logo";
+    logo.src = "/assets/img/xmas-logo.png";
+    logo.alt = "VRFS Hub";
+    add(brand, cross, after);
+    add(brand, logo, after);
+  });
 
   /* Countdown: front page only */
   let cells = [];
