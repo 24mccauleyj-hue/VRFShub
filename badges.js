@@ -21,7 +21,7 @@
 
   const BADGES = {
     dev:      { label: "Developer",        tip: "This user is a developer",   src: BADGE_DIR + "dev.png" },
-    verified: { label: "Verified account", tip: "This user is verified",      src: BADGE_DIR + "verified.png" },
+    verified: { label: "Verified", tip: "This user is verified",      src: BADGE_DIR + "verified.png" },
     beta:     { label: "Beta tester",      tip: "This user is a beta tester", src: BADGE_DIR + "beta.png" }
   };
 
@@ -32,75 +32,88 @@
     const style = document.createElement("style");
     style.id = "vrfs-badge-styles";
     style.textContent = `
-.user-badges {
-  display: inline-flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: .4rem;
-  margin-left: .5rem;
-  vertical-align: middle;
-  flex: none;
-  line-height: 0;
-  white-space: nowrap;
-}
-.user-badges .user-badge {
-  position: relative;
-  display: block;
-  width: 1.6rem;
-  height: 1.6rem;
-  flex: none;
-  cursor: help;
-  outline: 0;
-}
-.user-badges .user-badge img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 1px 4px rgba(0,0,0,.45));
-  transition: transform .18s;
-}
+.user-badges { display:inline-flex; align-items:center; gap:2px; margin-left:.4rem; vertical-align:middle; flex:none; line-height:0; white-space:nowrap; }
+.user-badges .user-badge { position:relative; display:grid; place-items:center; width:1.25rem; height:1.25rem; flex:none; border-radius:5px; outline:0; cursor:default; }
+.user-badges .user-badge img { display:block; width:100%; height:100%; object-fit:contain; }
+.user-badges .user-badge:hover { background:rgba(255,255,255,.1); }
+.user-badges .user-badge:focus-visible { outline:2px solid #fff; outline-offset:1px; }
+/* Cancel the older glow and zoom from login.css */
+.user-badges .user-badge img,
 .user-badges .user-badge:hover img,
-.user-badges .user-badge:focus-visible img { transform: scale(1.15); }
-.user-badges .user-badge:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 50%; }
+.user-badges .user-badge:focus-visible img { filter:none; transform:none; transition:none; }
+.user-badges .user-badge::after { border:0; }
 
-/* Hover text (above the badge) */
-.user-badges .user-badge::after {
-  content: attr(data-label);
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + .5rem);
-  padding: .4rem .65rem;
-  border: 1px solid rgba(255,255,255,.2);
-  border-radius: 8px;
-  background: rgba(10,10,12,.96);
-  color: #fff;
-  font: 600 .72rem/1 var(--font-body, "Inter", system-ui, sans-serif);
-  letter-spacing: 0;
-  text-transform: none;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(-50%, 4px);
-  transition: opacity .15s, transform .15s;
-  z-index: 50;
-}
+/* Name on hover */
+.user-badges .user-badge::after { content:attr(data-name); position:absolute; left:50%; bottom:calc(100% + 6px); transform:translateX(-50%); padding:6px 8px; border-radius:6px; background:#111214; color:#f2f3f5; font:500 12px/1 var(--font-body, "Inter", system-ui, sans-serif); letter-spacing:0; text-transform:none; white-space:nowrap; pointer-events:none; opacity:0; transition:opacity .1s; z-index:50; }
 .user-badges .user-badge:hover::after,
-.user-badges .user-badge:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+.user-badges .user-badge:focus-visible::after { opacity:1; }
+.user-badges.user-badges--below .user-badge::after { bottom:auto; top:calc(100% + 6px); }
 
-/* Hover text under the badge (used in the header so it isn't cut off at the top) */
-.user-badges.user-badges--below .user-badge::after { bottom: auto; top: calc(100% + .5rem); transform: translate(-50%, -4px); }
-.user-badges.user-badges--below .user-badge:hover::after,
-.user-badges.user-badges--below .user-badge:focus-visible::after { transform: translate(-50%, 0); }
+/* Name box in the header */
+.account__row .user-badges .user-badge { width:1.1rem; height:1.1rem; }
 
-@media (prefers-reduced-motion: reduce) {
-  .user-badges .user-badge img, .user-badges .user-badge::after { transition: none; }
-}
+/* Account menu: each badge with its name written out */
+.account__badges .user-badges { display:flex; flex-wrap:wrap; gap:6px; margin:0; }
+.account__badges .user-badges .user-badge { display:flex; align-items:center; gap:6px; width:auto; height:28px; padding:0 9px 0 7px; border:1px solid rgba(255,255,255,.12); border-radius:7px; background:rgba(255,255,255,.05); }
+.account__badges .user-badges .user-badge img { width:16px; height:16px; }
+.account__badges .user-badges .user-badge::after { position:static; transform:none; padding:0; background:none; opacity:1; }
 `;
     document.head.appendChild(style);
   }
   injectStyles();
+
+  /* ---------- Same size for every badge ----------
+     Cuts the empty space off each picture, so they all fill the same box. */
+
+  const trimmed = {};
+
+  function trim(src) {
+    if (!trimmed[src]) {
+      trimmed[src] = new Promise((resolve) => {
+        const source = new Image();
+        source.onerror = () => resolve(src);
+        source.onload = () => {
+          try {
+            const w = source.naturalWidth;
+            const h = source.naturalHeight;
+            const full = document.createElement("canvas");
+            full.width = w;
+            full.height = h;
+            const ctx = full.getContext("2d");
+            ctx.drawImage(source, 0, 0);
+            const pixels = ctx.getImageData(0, 0, w, h).data;
+
+            let left = w, top = h, right = -1, bottom = -1;
+            for (let y = 0; y < h; y += 1) {
+              for (let x = 0; x < w; x += 1) {
+                if (pixels[(y * w + x) * 4 + 3] > 20) {
+                  left = Math.min(left, x);
+                  right = Math.max(right, x);
+                  top = Math.min(top, y);
+                  bottom = Math.max(bottom, y);
+                }
+              }
+            }
+            if (right < 0) return resolve(src);
+
+            const cw = right - left + 1;
+            const ch = bottom - top + 1;
+            const side = Math.max(cw, ch);
+            const out = document.createElement("canvas");
+            out.width = out.height = Math.min(side, 128);
+            const scale = out.width / side;
+            out.getContext("2d").drawImage(source, left, top, cw, ch,
+              (side - cw) / 2 * scale, (side - ch) / 2 * scale, cw * scale, ch * scale);
+            resolve(out.toDataURL("image/png"));
+          } catch (_) {
+            resolve(src);
+          }
+        };
+        source.src = src;
+      });
+    }
+    return trimmed[src];
+  }
 
   /* ---------- Load the badge list once per page ---------- */
 
@@ -142,15 +155,16 @@
       const badge = document.createElement("span");
       badge.className = "user-badge user-badge--" + key;
       badge.dataset.label = info.tip;
+      badge.dataset.name = info.label;
       if (opts.focusable !== false) badge.tabIndex = 0;
       badge.setAttribute("role", "img");
       badge.setAttribute("aria-label", info.tip);
 
       const img = document.createElement("img");
-      img.src = info.src;
+      trim(info.src).then((url) => { img.src = url; });
       img.alt = "";
-      img.width = 26;
-      img.height = 26;
+      img.width = 20;
+      img.height = 20;
       img.decoding = "async";
       badge.appendChild(img);
       wrap.appendChild(badge);
