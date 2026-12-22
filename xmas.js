@@ -76,8 +76,10 @@ html.xmas .logo span { background-image: linear-gradient(100deg, var(--x-cream),
 
 /* Christmas logo beside the VRFS logo */
 .xmas-x { font:600 1.1rem/1 "Inter",sans-serif; letter-spacing:0; color:#d9b97a; border:0 !important; padding:0 !important; }
-html.xmas img.xmas-logo { display:block; width:48px; height:48px; border-radius:0; box-shadow:none; object-fit:contain; }
-@media (max-width:480px) { html.xmas img.xmas-logo { width:36px; height:36px; } }
+html.xmas img.xmas-logo { display:block; width:68px; height:68px; border-radius:0; box-shadow:none; object-fit:contain; }
+@media (max-width:480px) { html.xmas img.xmas-logo { width:50px; height:50px; } }
+
+html.xmas .hub-hero .poster-center img { border-radius:0; box-shadow:none; aspect-ratio:1; object-fit:contain; }
 
 /* Countdown */
 .xmas-timer {
@@ -129,6 +131,11 @@ html.xmas img.xmas-logo { display:block; width:48px; height:48px; border-radius:
     add(brand, cross, after);
     add(brand, logo, after);
   });
+
+  /* The big logo in the front-page box becomes the Christmas one, at the same width */
+  const poster = document.querySelector(".poster-center img");
+  const posterSrc = poster && poster.getAttribute("src");
+  if (poster) poster.src = "/assets/img/xmas-logo.png";
 
   /* Countdown: front page only */
   let cells = [];
@@ -198,6 +205,7 @@ html.xmas img.xmas-logo { display:block; width:48px; height:48px; border-radius:
       cancelAnimationFrame(frame);
       if (onResize) window.removeEventListener("resize", onResize);
       added.forEach((node) => node.remove());
+      if (poster) poster.src = posterSrc;
       root.classList.remove("xmas");
       return;
     }
