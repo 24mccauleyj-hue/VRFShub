@@ -35,7 +35,6 @@
 .user-badges { display:inline-flex; align-items:center; gap:2px; margin-left:.4rem; vertical-align:middle; flex:none; line-height:0; white-space:nowrap; }
 .user-badges .user-badge { position:relative; display:grid; place-items:center; width:1.25rem; height:1.25rem; flex:none; border-radius:5px; outline:0; cursor:default; }
 .user-badges .user-badge img { display:block; width:100%; height:100%; object-fit:contain; }
-.user-badges .user-badge:hover { background:rgba(255,255,255,.1); }
 .user-badges .user-badge:focus-visible { outline:2px solid #fff; outline-offset:1px; }
 /* Cancel the older glow and zoom from login.css */
 .user-badges .user-badge img,
@@ -52,11 +51,8 @@
 /* Name box in the header */
 .account__row .user-badges .user-badge { width:1.1rem; height:1.1rem; }
 
-/* Account menu: each badge with its name written out */
-.account__badges .user-badges { display:flex; flex-wrap:wrap; gap:6px; margin:0; }
-.account__badges .user-badges .user-badge { display:flex; align-items:center; gap:6px; width:auto; height:28px; padding:0 9px 0 7px; border:1px solid rgba(255,255,255,.12); border-radius:7px; background:rgba(255,255,255,.05); }
-.account__badges .user-badges .user-badge img { width:16px; height:16px; }
-.account__badges .user-badges .user-badge::after { position:static; transform:none; padding:0; background:none; opacity:1; }
+/* Account menu: icons only */
+.account__badges .user-badges { margin:0; gap:6px; }
 `;
     document.head.appendChild(style);
   }
