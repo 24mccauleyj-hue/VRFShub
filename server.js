@@ -52,6 +52,7 @@ const publicFiles = new Map([
   ["/xmas.js", ["xmas.js", JS]],
   ["/data/items.json", ["data/items.json", "application/json; charset=utf-8"]],
   ["/assets/img/vrfs-logo.png", ["assets/img/vrfs-logo.png", "image/png"]],
+  ["/assets/img/xmas-logo.png", ["assets/img/xmas-logo.png", "image/png"]],
   ["/assets/img/badges/dev.png", ["assets/img/badges/dev.png", "image/png"]],
   ["/assets/img/badges/verified.png", ["assets/img/badges/verified.png", "image/png"]],
   ["/assets/img/badges/beta.png", ["assets/img/badges/beta.png", "image/png"]],
