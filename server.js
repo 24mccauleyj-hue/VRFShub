@@ -44,6 +44,7 @@ const publicFiles = new Map([
   ['/badges.js', ['badges.js', JS]],
   ['/owner.js', ['owner.js', JS]],
   ['/chat.js', ['chat.js', JS]],
+  ['/password.js', ['password.js', JS]],
   ['/data/items.json', ['data/items.json', 'application/json; charset=utf-8']],
   ['/assets/img/vrfs-logo.png', ['assets/img/vrfs-logo.png', 'image/png']],
   ['/assets/img/badges/dev.png', ['assets/img/badges/dev.png', 'image/png']],
@@ -158,7 +159,7 @@ const USERNAME_RE = /^[A-Za-z0-9_.-]{3,20}$/;
 const PFP_RE = /^\d{1,20}$/;
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 128;
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const SESSION_COOKIE = 'vrfs_session';
 const MAX_STORED = 5000;
 
@@ -171,7 +172,24 @@ const VRFS_START_LIMIT = { max: 20, windowMs: 60 * 60 * 1000 };
 const VRFS_CHECK_LIMIT = { max: 80, windowMs: 15 * 60 * 1000 };
 const CHALLENGE_TTL_MS = 10 * 60 * 1000;
 
+// Logins are saved to a file so a restart doesn't log people out.
+const SESSIONS_FILE = process.env.SESSIONS_FILE || path.join(PROJECT_DIR, 'data', 'sessions.json');
 const sessions = new Map();
+try {
+  for (const [key, value] of JSON.parse(fs.readFileSync(SESSIONS_FILE, 'utf8'))) sessions.set(key, value);
+} catch (_) {
+  /* no saved logins yet */
+}
+function saveSessions() {
+  try {
+    fs.mkdirSync(path.dirname(SESSIONS_FILE), { recursive: true });
+    fs.writeFileSync(SESSIONS_FILE, JSON.stringify([...sessions]));
+  } catch (error) {
+    console.error('Could not save logins:', error.message);
+  }
+}
+// Only a hash of each login cookie is kept on disk.
+const sessionKey = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
 const signupHits = new Map();
 const loginHits = new Map();
 const vrfsStartHits = new Map();
@@ -201,8 +219,9 @@ function loadUsers() {
       hash: r.hash,
       pfpId: String(r.pfpId),
       createdAt: Number(r.createdAt) || 0,
+      vrfs: r.vrfs === true,
     };
-    nextId = Math.max(nextId, r.id + 1);
+    if (!r.vrfs) nextId = Math.max(nextId, r.id + 1);
   }
   return { nextId, users };
 }
@@ -336,6 +355,7 @@ function userView(record) {
     username: record.username,
     avatar: avatarUrl(record.pfpId),
     pfpId: record.pfpId,
+    vrfs: record.vrfs === true,
   };
 }
 
@@ -344,14 +364,16 @@ function vrfsUserView(info) {
 }
 
 function storeSession(data) {
-  const id = randomToken();
-  sessions.set(id, { ...data, expiresAt: Date.now() + SESSION_TTL_MS });
+  const token = randomToken();
+  sessions.set(sessionKey(token), { ...data, expiresAt: Date.now() + SESSION_TTL_MS });
   dropOldest(sessions);
-  return id;
+  saveSessions();
+  return token;
 }
 
 function getSession(request) {
-  const id = parseCookies(request.headers.cookie)[SESSION_COOKIE];
+  const token = parseCookies(request.headers.cookie)[SESSION_COOKIE];
+  const id = token && sessionKey(token);
   const session = id && sessions.get(id);
   if (!session) return null;
   if (session.expiresAt <= Date.now()) {
@@ -395,6 +417,9 @@ async function handleSignup(request, response) {
   const password = typeof payload?.password === 'string' ? payload.password : '';
   const pfpId = String(payload?.pfpId ?? '').trim();
 
+  if (/^\d+$/.test(username)) {
+    return sendJson(response, 400, { ok: false, error: 'Usernames need at least one letter or symbol.' });
+  }
   if (!USERNAME_RE.test(username)) {
     return sendJson(response, 400, { ok: false, error: 'Usernames are 3 to 20 characters: letters, numbers, dots, dashes and underscores.' });
   }
@@ -475,7 +500,7 @@ async function handleSetAvatar(request, response) {
 
   const session = getSession(request);
   if (!session) return sendJson(response, 401, { ok: false, error: 'Log in first.' });
-  if (!session.record) {
+  if (!session.record || session.record.vrfs) {
     return sendJson(response, 400, { ok: false, error: 'You logged in with VRFS, so your picture is your VRFS picture.' });
   }
 
@@ -497,6 +522,48 @@ async function handleSetAvatar(request, response) {
     return sendJson(response, 500, { ok: false, error: 'The change could not be saved. Please try again later.' });
   }
   sendJson(response, 200, { ok: true, user: userView(session.record) });
+}
+
+/* ---------- Password for VRFS logins (log in with your player ID) ---------- */
+
+async function handleSetPassword(request, response) {
+  if (request.method !== 'POST') return sendJson(response, 405, { ok: false, error: 'Use POST.' });
+  if (!isSameOrigin(request)) return sendJson(response, 403, { ok: false, error: 'This request came from another site.' });
+  const session = getSession(request);
+  if (!session || !session.user.vrfs) return sendJson(response, 401, { ok: false, error: 'Log in with VRFS first.' });
+
+  let payload;
+  try {
+    payload = await readJsonBody(request);
+  } catch (_) {
+    return sendJson(response, 400, { ok: false, error: 'That request was not valid.' });
+  }
+  const password = typeof payload?.password === 'string' ? payload.password : '';
+  if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) {
+    return sendJson(response, 400, { ok: false, error: `Passwords are ${PASSWORD_MIN} to ${PASSWORD_MAX} characters.` });
+  }
+
+  const uid = session.user.uid;
+  const previous = db.users[uid];
+  db.users[uid] = {
+    id: Number(uid),
+    username: session.user.username,
+    ...(await hashPassword(password)),
+    pfpId: uid,
+    createdAt: Date.now(),
+    vrfs: true,
+  };
+  try {
+    saveUsers();
+  } catch (_) {
+    if (previous) db.users[uid] = previous;
+    else delete db.users[uid];
+    return sendJson(response, 500, { ok: false, error: 'Could not save. Try again later.' });
+  }
+
+  // Log out old sessions for this account, then start a fresh one.
+  for (const [id, value] of sessions) if (value.key === uid || value.vrfs?.uid === uid) sessions.delete(id);
+  sendJson(response, 200, { ok: true }, sessionCookie(storeSession({ key: uid })));
 }
 
 /* ---------- Player lookup ---------- */
@@ -714,6 +781,7 @@ const server = http.createServer(async (request, response) => {
   if (requestUrl.pathname === '/api/login') return handleLogin(request, response);
   if (requestUrl.pathname === '/api/vrfs/start') return handleVrfsStart(request, response);
   if (requestUrl.pathname === '/api/vrfs/check') return handleVrfsCheck(request, response);
+  if (requestUrl.pathname === '/api/account/password') return handleSetPassword(request, response);
   if (requestUrl.pathname === '/api/account/avatar') return handleSetAvatar(request, response);
 
   if (requestUrl.pathname === '/api/session') {
@@ -726,7 +794,10 @@ const server = http.createServer(async (request, response) => {
     if (request.method !== 'POST') return sendJson(response, 405, { error: 'Use POST to log out.' });
     if (!isSameOrigin(request)) return sendJson(response, 403, { error: 'This request came from another site.' });
     const session = getSession(request);
-    if (session) sessions.delete(session.id);
+    if (session) {
+      sessions.delete(session.id);
+      saveSessions();
+    }
     return sendJson(response, 200, { ok: true }, { 'Set-Cookie': clearCookie(SESSION_COOKIE) });
   }
 
