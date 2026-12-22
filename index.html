@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#090909">
-  <meta name="description" content="VRFS Hub brings player lookup and locker tools together for the VRFS community.">
+  <meta name="description" content="VRFS Hub brings player lookup, locker tools and live chat together for the VRFS community.">
   <title>VRFS Hub — The players’ room</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -116,6 +116,7 @@
       <a class="hub-nav__active" href="#tools">Tools</a>
       <a href="lookup.html">Player lookup</a>
       <a href="locker.html">Locker checker</a>
+      <a href="/chat">Live chat</a>
     </nav>
     <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="false">
       <svg class="sound-icon sound-icon--off" viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m17 9 5 6m0-6-5 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
@@ -129,12 +130,13 @@
       <div class="hub-hero__copy" data-reveal>
         <p class="hub-kicker"><span class="kicker-bar"></span> THE VRFS PLAYERS’ ROOM</p>
         <h1 id="hero-title">Your game.<br><em>Your hub.</em></h1>
-        <p class="hub-lede">Player lookups and locker checks, all pitch-side. Pick a tool, enter an ID, and get straight to it.</p>
+        <p class="hub-lede">Player lookups, locker checks and live chat, all pitch-side. Pick a tool and get straight to it.</p>
         <div class="hub-actions">
           <a class="hub-button" href="lookup.html">Find a player <span aria-hidden="true">↗</span></a>
           <a class="hub-text-link" href="locker.html">Check a locker <span aria-hidden="true">→</span></a>
+          <a class="hub-text-link" href="/chat">Live chat <span aria-hidden="true">→</span></a>
         </div>
-        <div class="hub-proof"><span class="proof-mark">✓</span> Community-made <i></i> No login <i></i> Free tools</div>
+        <div class="hub-proof"><span class="proof-mark">✓</span> Community-made <i></i> Free tools</div>
       </div>
 
       <div class="hub-poster" data-reveal aria-label="VRFS Hub logo and player tools">
@@ -145,7 +147,7 @@
           <img src="assets/img/vrfs-logo.png" alt="VRFS">
           <p>PLAY THE<br><strong>COMMUNITY.</strong></p>
         </div>
-        <div class="poster-bottom"><span>PLAYER LOOKUP</span><b>•</b><span>LOCKER CHECKER</span></div>
+        <div class="poster-bottom"><span>PLAYER LOOKUP</span><b>•</b><span>LOCKER CHECKER</span><b>•</b><span>LIVE CHAT</span></div>
       </div>
     </section>
 
@@ -178,11 +180,19 @@
           <span class="tool-card__link">Browse the locker <b aria-hidden="true">→</b></span>
           <span class="tool-card__note">Custom items, especially balls, can show false positives.</span>
         </a>
+
+        <a class="tool-card" href="/chat" data-reveal>
+          <div class="tool-card__top"><span>03 / LIVE CHAT</span><span class="tool-arrow" aria-hidden="true">↗</span></div>
+          <div class="tool-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M7 9h34v24H20l-10 8v-8H7Z"/></svg></div>
+          <h3>Live chat</h3>
+          <p>Talk to other VRFS players in real time. Log in to send messages.</p>
+          <span class="tool-card__link">Open live chat <b aria-hidden="true">→</b></span>
+        </a>
       </div>
     </section>
 
     <section class="hub-next" data-reveal>
-      <span class="hub-next__index">NEXT UP / 003</span>
+      <span class="hub-next__index">NEXT UP / 004</span>
       <p><strong>More tools are on the way.</strong> This hub will grow with the VRFS community.</p>
       <span class="hub-next__mark" aria-hidden="true">+</span>
     </section>
