@@ -1,4 +1,3 @@
-
 'use strict';
 
 /* ==========================================================================
@@ -19,6 +18,7 @@ const FILE = process.env.BADGES_FILE ||
 const OWNER_PASSWORD = process.env.OWNER_PASSWORD || '';
 
 const BADGES_KEY = 'vrfs:badges';
+const MIGRATED_KEY = 'vrfs:badges:migrated';
 const SESSION_PREFIX = 'vrfs:owner-session:';
 
 const ALLOWED = ['dev', 'verified', 'beta'];
@@ -65,9 +65,16 @@ function loadLegacyFile() {
  * If Redis has no badge records, import the existing badges.json.
  */
 async function ensureMigrated() {
+  // Import only once. Without this flag, removing the last badge
+  // would bring the old ones back from badges.json.
+  if (await redis.command('GET', MIGRATED_KEY)) return;
+
   const exists = await redis.command('EXISTS', BADGES_KEY);
 
-  if (Number(exists) > 0) return;
+  if (Number(exists) > 0) {
+    await redis.command('SET', MIGRATED_KEY, '1');
+    return;
+  }
 
   const legacy = loadLegacyFile();
   const entries = Object.entries(legacy);
@@ -81,6 +88,45 @@ async function ensureMigrated() {
 
     await redis.command(...args);
   }
+
+  await redis.command('SET', MIGRATED_KEY, '1');
+}
+
+/* ---------- People (so usernames work) ---------- */
+
+const picture = id => `https://userpic.vrfs.org/avatar/avatar-pics/${id}.png`;
+
+/* Hub accounts, plus VRFS players who have logged in here */
+async function getPeople() {
+  const people = [];
+  const accounts = await redis.command('HGETALL', 'vrfs:users');
+
+  for (let i = 0; i < accounts.length; i += 2) {
+    try {
+      const record = JSON.parse(accounts[i + 1]);
+
+      people.push({
+        uid: String(record.id),
+        username: String(record.username),
+        avatar: picture(record.pfpId),
+        type: record.vrfs ? 'VRFS login' : 'Hub account'
+      });
+    } catch {
+      // Ignore broken records.
+    }
+  }
+
+  const names = await redis.command('HGETALL', 'vrfs:names');
+
+  for (let i = 0; i < names.length; i += 2) {
+    const uid = String(names[i + 1]);
+
+    if (people.some(person => person.uid === uid)) continue;
+
+    people.push({ uid, username: names[i], avatar: picture(uid), type: 'VRFS login' });
+  }
+
+  return people;
 }
 
 async function getBadges() {
@@ -479,7 +525,8 @@ module.exports = async function handleBadges(
 
     const known = [
       '/api/owner/badges',
-      '/api/owner/badges/remove'
+      '/api/owner/badges/remove',
+      '/api/owner/find'
     ];
 
     if (!known.includes(route)) {
@@ -500,6 +547,20 @@ module.exports = async function handleBadges(
       return true;
     }
 
+    /* Find people by username */
+
+    if (route === '/api/owner/find' && method === 'GET') {
+      const wanted = String(url.searchParams.get('name') || '').trim().toLowerCase();
+
+      const matches = wanted
+        ? (await getPeople()).filter(person => person.username.toLowerCase() === wanted)
+        : [];
+
+      sendJson(response, 200, { ok: true, matches });
+
+      return true;
+    }
+
     /* Get all badge entries */
 
     if (
@@ -508,8 +569,12 @@ module.exports = async function handleBadges(
     ) {
       const store = await getBadges();
 
+      const people = new Map(
+        (await getPeople()).map(person => [person.uid, person])
+      );
+
       const entries = Object.entries(store).map(
-        ([uid, badges]) => ({ uid, badges })
+        ([uid, badges]) => ({ ...people.get(uid), uid, badges })
       );
 
       sendJson(response, 200, {
