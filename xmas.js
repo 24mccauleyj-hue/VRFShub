@@ -121,7 +121,7 @@ html.xmas .hub-hero .hub-poster::after { display:none; }
   add(document.body, garland);
 
   /* "VRFS x Christmas logo" in the top-left of every page (not the footer) */
-  document.querySelectorAll(".hub-header .hub-brand, .locker-brand, .lookup-brand").forEach((brand) => {
+  document.querySelectorAll(".hub-header .hub-brand, .locker-brand, .lookup-brand, .dash-brand").forEach((brand) => {
     const vrfs = brand.querySelector('img[src$="vrfs-logo.png"]');
     if (!vrfs) return;
     const after = (vrfs.closest(".logo-egg") || vrfs).nextSibling;
