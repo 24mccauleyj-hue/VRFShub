@@ -3,39 +3,49 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const handleBadges = require('./badges-api');
+const createChat = require('./chat-api');
 
-// 0.0.0.0 lets Render (and other hosts) reach the server. Render sets PORT for you.
+// 0.0.0.0 lets Render reach the server. Render sets PORT for you.
 const HOST = '0.0.0.0';
 const PORT = Number(process.env.PORT) || 3000;
 const API_URL = process.env.VRFS_API_URL || 'https://vrfs.sebyplay.xyz/lockerchecker/api.php';
 const PROJECT_DIR = __dirname;
 console.log('Serving files from:', PROJECT_DIR);
+
+const HTML = 'text/html; charset=utf-8';
+const CSS = 'text/css; charset=utf-8';
+const JS = 'text/javascript; charset=utf-8';
+
 const publicFiles = new Map([
-  ['/', ['index.html', 'text/html; charset=utf-8']],
-  ['/index.html', ['index.html', 'text/html; charset=utf-8']],
-  ['/lookup', ['lookup.html', 'text/html; charset=utf-8']],
-  ['/lookup.html', ['lookup.html', 'text/html; charset=utf-8']],
-  ['/hub.js', ['hub.js', 'text/javascript; charset=utf-8']],
-  ['/locker', ['locker.html', 'text/html; charset=utf-8']],
-  ['/locker.html', ['locker.html', 'text/html; charset=utf-8']],
-  ['/hub.css', ['hub.css', 'text/css; charset=utf-8']],
-  ['/locker.css', ['locker.css', 'text/css; charset=utf-8']],
-  ['/locker.js', ['locker.js', 'text/javascript; charset=utf-8']],
-  ['/style.css', ['style.css', 'text/css; charset=utf-8']],
-  ['/script.js', ['script.js', 'text/javascript; charset=utf-8']],
+  ['/', ['index.html', HTML]],
+  ['/index.html', ['index.html', HTML]],
+  ['/lookup', ['lookup.html', HTML]],
+  ['/lookup.html', ['lookup.html', HTML]],
+  ['/locker', ['locker.html', HTML]],
+  ['/locker.html', ['locker.html', HTML]],
+  ['/login', ['login.html', HTML]],
+  ['/login.html', ['login.html', HTML]],
+  ['/owner', ['owner.html', HTML]],
+  ['/owner.html', ['owner.html', HTML]],
+  ['/chat', ['chat.html', HTML]],
+  ['/chat.html', ['chat.html', HTML]],
+  ['/hub.css', ['hub.css', CSS]],
+  ['/style.css', ['style.css', CSS]],
+  ['/locker.css', ['locker.css', CSS]],
+  ['/login.css', ['login.css', CSS]],
+  ['/login-extra.css', ['login-extra.css', CSS]],
+  ['/owner.css', ['owner.css', CSS]],
+  ['/chat.css', ['chat.css', CSS]],
+  ['/hub.js', ['hub.js', JS]],
+  ['/script.js', ['script.js', JS]],
+  ['/locker.js', ['locker.js', JS]],
+  ['/login.js', ['login.js', JS]],
+  ['/account.js', ['account.js', JS]],
+  ['/badges.js', ['badges.js', JS]],
+  ['/owner.js', ['owner.js', JS]],
+  ['/chat.js', ['chat.js', JS]],
   ['/data/items.json', ['data/items.json', 'application/json; charset=utf-8']],
   ['/assets/img/vrfs-logo.png', ['assets/img/vrfs-logo.png', 'image/png']],
-  ['/login', ['login.html', 'text/html; charset=utf-8']],
-  ['/login.html', ['login.html', 'text/html; charset=utf-8']],
-  ['/login.css', ['login.css', 'text/css; charset=utf-8']],
-  ['/login-extra.css', ['login-extra.css', 'text/css; charset=utf-8']],
-  ['/login.js', ['login.js', 'text/javascript; charset=utf-8']],
-  ['/account.js', ['account.js', 'text/javascript; charset=utf-8']],
-  ['/badges.js', ['badges.js', 'text/javascript; charset=utf-8']],
-  ['/owner', ['owner.html', 'text/html; charset=utf-8']],
-  ['/owner.html', ['owner.html', 'text/html; charset=utf-8']],
-  ['/owner.css', ['owner.css', 'text/css; charset=utf-8']],
-  ['/owner.js', ['owner.js', 'text/javascript; charset=utf-8']],
   ['/assets/img/badges/dev.png', ['assets/img/badges/dev.png', 'image/png']],
   ['/assets/img/badges/verified.png', ['assets/img/badges/verified.png', 'image/png']],
   ['/assets/img/badges/beta.png', ['assets/img/badges/beta.png', 'image/png']],
@@ -99,8 +109,7 @@ async function proxyAvatarDownload(response, uid) {
   const timeout = setTimeout(() => controller.abort(), 12000);
 
   try {
-    const avatarUrl = `https://userpic.vrfs.org/avatar/avatar-pics/${uid}.png`;
-    const upstreamResponse = await fetch(avatarUrl, {
+    const upstreamResponse = await fetch(avatarUrl(uid), {
       headers: { Accept: 'image/*' },
       signal: controller.signal,
     });
@@ -136,31 +145,14 @@ async function proxyAvatarDownload(response, uid) {
 }
 
 /* ==========================================================================
-   Accounts
-
-   Two ways to get in:
-
-   1. Username + password. People sign up with a username, a password, and a
-      VRFS player ID that is ONLY used to pick the profile picture. Each
-      account gets its own number (shown as "ID" in the header chip).
-      Badges use that number.
-
-   2. Log in with VRFS. The person types their VRFS player ID, confirms the
-      picture + name, and gets a one-time code like JSH-231. They set their
-      VRFS username to that code and press Check. The server looks the
-      username up and, if it matches, logs them in AS that player ID, so
-      badges given to that player ID show up next to their name.
-
-   - Passwords are hashed with scrypt, never stored as plain text.
-   - Password accounts are saved in data/users.json. On Render the disk is
-     wiped on every deploy unless you add a persistent disk and set
-     USERS_FILE to a path on it, for example /var/data/users.json.
-   - Sessions and one-time codes live in memory, so restarting the server
-     logs everyone out.
+   Accounts: username + password, or "Log in with VRFS" (one-time code).
+   Passwords are hashed with scrypt. Accounts are saved in data/users.json.
+   On Render, set USERS_FILE to a path on a persistent disk or they are wiped
+   on deploy. Sessions live in memory, so a restart logs everyone out.
    ========================================================================== */
 
 const USERS_FILE = process.env.USERS_FILE || path.join(PROJECT_DIR, 'data', 'users.json');
-// Password accounts start at a huge number so they can never clash with a real VRFS player ID.
+// Password accounts start at a huge number so they never clash with a VRFS player ID.
 const FIRST_ACCOUNT_ID = 900000000000;
 const USERNAME_RE = /^[A-Za-z0-9_.-]{3,20}$/;
 const PFP_RE = /^\d{1,20}$/;
@@ -172,19 +164,19 @@ const MAX_STORED = 5000;
 
 const SIGNUP_LIMIT = { max: 10, windowMs: 60 * 60 * 1000 };
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
-const LOGIN_MAX_PER_ACCOUNT = 8; // tries per IP + username per window
-const LOGIN_MAX_PER_IP = 30; // tries per IP per window
+const LOGIN_MAX_PER_ACCOUNT = 8;
+const LOGIN_MAX_PER_IP = 30;
 
 const VRFS_START_LIMIT = { max: 20, windowMs: 60 * 60 * 1000 };
 const VRFS_CHECK_LIMIT = { max: 80, windowMs: 15 * 60 * 1000 };
 const CHALLENGE_TTL_MS = 10 * 60 * 1000;
 
-const sessions = new Map(); // session id -> { key, expiresAt } or { vrfs, expiresAt }
-const signupHits = new Map(); // ip -> [timestamps]
-const loginHits = new Map(); // key -> [timestamps]
+const sessions = new Map();
+const signupHits = new Map();
+const loginHits = new Map();
 const vrfsStartHits = new Map();
 const vrfsCheckHits = new Map();
-const challenges = new Map(); // token -> { uid, code, username, expiresAt }
+const challenges = new Map();
 
 /* ---------- Saved accounts ---------- */
 
@@ -221,7 +213,7 @@ function saveUsers() {
   fs.mkdirSync(path.dirname(USERS_FILE), { recursive: true });
   const tmp = USERS_FILE + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
-  fs.renameSync(tmp, USERS_FILE); // atomic, so a crash can't leave a half-written file
+  fs.renameSync(tmp, USERS_FILE);
 }
 
 /* ---------- Passwords ---------- */
@@ -240,7 +232,7 @@ async function hashPassword(password) {
   return { salt: salt.toString('hex'), hash: key.toString('hex') };
 }
 
-/** Does the same work even when the username doesn't exist, so timing doesn't reveal which names are taken. */
+// Does the same work when the username doesn't exist, so timing doesn't reveal names.
 async function checkPassword(record, password) {
   const salt = record ? Buffer.from(record.salt, 'hex') : DUMMY_SALT;
   const key = await scryptAsync(password, salt);
@@ -267,7 +259,6 @@ function parseCookies(header = '') {
 }
 
 function cookieHeader(name, value, maxAgeSeconds) {
-  // Secure is added when the site is served over https (Render does this).
   const secure = process.env.RENDER ? '; Secure' : '';
   return `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`;
 }
@@ -276,10 +267,6 @@ function clearCookie(name) {
   return cookieHeader(name, '', 0);
 }
 
-/**
- * The visitor's real IP. Behind Render's proxy, socket.remoteAddress is the
- * proxy itself, so the first address in X-Forwarded-For is used instead.
- */
 function getClientIp(request) {
   const forwarded = request.headers['x-forwarded-for'];
   if (typeof forwarded === 'string' && forwarded.trim()) {
@@ -288,7 +275,6 @@ function getClientIp(request) {
   return request.socket.remoteAddress || 'unknown';
 }
 
-/** Browsers send Origin on POST. Refuse requests that come from another site. */
 function isSameOrigin(request) {
   const origin = request.headers.origin;
   if (!origin) return true;
@@ -299,7 +285,7 @@ function isSameOrigin(request) {
   }
 }
 
-/** Records a hit. Returns 0 if allowed, otherwise the seconds to wait. */
+// Returns 0 if allowed, otherwise the seconds to wait.
 function hitLimit(map, key, max, windowMs) {
   const now = Date.now();
   const hits = (map.get(key) || []).filter((time) => now - time < windowMs);
@@ -344,7 +330,6 @@ function avatarUrl(pfpId) {
   return `https://userpic.vrfs.org/avatar/avatar-pics/${pfpId}.png`;
 }
 
-/** What the browser is told about a password account. uid is the ACCOUNT number. */
 function userView(record) {
   return {
     uid: String(record.id),
@@ -354,27 +339,13 @@ function userView(record) {
   };
 }
 
-/** What the browser is told about a VRFS login. uid is the real VRFS player ID. */
 function vrfsUserView(info) {
-  return {
-    uid: info.uid,
-    username: info.username,
-    avatar: avatarUrl(info.uid),
-    pfpId: info.uid,
-    vrfs: true,
-  };
+  return { uid: info.uid, username: info.username, avatar: avatarUrl(info.uid), pfpId: info.uid, vrfs: true };
 }
 
-function createSession(key) {
+function storeSession(data) {
   const id = randomToken();
-  sessions.set(id, { key, expiresAt: Date.now() + SESSION_TTL_MS });
-  dropOldest(sessions);
-  return id;
-}
-
-function createVrfsSession(info) {
-  const id = randomToken();
-  sessions.set(id, { vrfs: info, expiresAt: Date.now() + SESSION_TTL_MS });
+  sessions.set(id, { ...data, expiresAt: Date.now() + SESSION_TTL_MS });
   dropOldest(sessions);
   return id;
 }
@@ -432,7 +403,8 @@ async function handleSignup(request, response) {
   if (!PFP_RE.test(pfpId)) return sendJson(response, 400, { ok: false, error: 'Enter the numeric VRFS ID whose picture you want.' });
 
   const key = username.toLowerCase();
-  if (db.users[key]) return sendJson(response, 409, { ok: false, error: 'That username is taken. Try another one.' });
+  const taken = { ok: false, error: 'That username is taken. Try another one.' };
+  if (db.users[key]) return sendJson(response, 409, taken);
 
   let hashed;
   try {
@@ -441,8 +413,8 @@ async function handleSignup(request, response) {
     return sendJson(response, 500, { ok: false, error: 'Something went wrong. Please try again.' });
   }
 
-  // Check again: someone else may have taken the name while the password was being hashed.
-  if (db.users[key]) return sendJson(response, 409, { ok: false, error: 'That username is taken. Try another one.' });
+  // Check again: the name may have been taken while hashing.
+  if (db.users[key]) return sendJson(response, 409, taken);
 
   const previousNext = db.nextId;
   const record = { id: db.nextId, username, ...hashed, pfpId, createdAt: Date.now() };
@@ -456,8 +428,7 @@ async function handleSignup(request, response) {
     return sendJson(response, 500, { ok: false, error: 'The account could not be saved. Please try again later.' });
   }
 
-  const sessionId = createSession(key);
-  sendJson(response, 200, { ok: true, user: userView(record) }, sessionCookie(sessionId));
+  sendJson(response, 200, { ok: true, user: userView(record) }, sessionCookie(storeSession({ key })));
 }
 
 /* ---------- Log in ---------- */
@@ -493,11 +464,10 @@ async function handleLogin(request, response) {
   }
   if (!good) return sendJson(response, 401, { ok: false, error: 'Wrong username or password.' });
 
-  const sessionId = createSession(key);
-  sendJson(response, 200, { ok: true, user: userView(record) }, sessionCookie(sessionId));
+  sendJson(response, 200, { ok: true, user: userView(record) }, sessionCookie(storeSession({ key })));
 }
 
-/* ---------- Change picture (password accounts only) ---------- */
+/* ---------- Change picture ---------- */
 
 async function handleSetAvatar(request, response) {
   if (request.method !== 'POST') return sendJson(response, 405, { ok: false, error: 'Use POST to change your picture.' });
@@ -529,13 +499,11 @@ async function handleSetAvatar(request, response) {
   sendJson(response, 200, { ok: true, user: userView(session.record) });
 }
 
-/* ---------- Looking up a VRFS player (used by the Player lookup page) ----------
-   Usernames come from the VRFS username endpoint (api.vrfs.gg). The community
-   API (API_URL) is a backup for usernames and the source of the picture URL. */
+/* ---------- Player lookup ---------- */
 
 const USERNAME_API_URL = process.env.VRFS_USERNAME_API_URL || 'https://api.vrfs.gg/webhooks/v1/get_username.php';
 const LOOKUP_CACHE_MS = 30 * 1000;
-const lookupCache = new Map(); // uid -> { expiresAt, result }
+const lookupCache = new Map();
 
 async function fetchWithTimeout(url, headers = {}) {
   const controller = new AbortController();
@@ -549,7 +517,7 @@ async function fetchWithTimeout(url, headers = {}) {
   }
 }
 
-/** The endpoint may answer with plain text or JSON. Returns a username or ''. */
+// The endpoint may answer with plain text or JSON. Returns a username or ''.
 function parseUsernameBody(text) {
   const body = String(text || '').trim();
   if (!body) return '';
@@ -612,11 +580,6 @@ async function fetchCommunityLookup(uid) {
   }
 }
 
-/**
- * Look up a player. Resolves to { status, player? } where status is
- * 'ok' (has a username), 'no_username' (exists, no name), 'not_found'
- * or 'unavailable'.
- */
 async function fetchPlayer(uid, { cache = false } = {}) {
   if (cache) {
     const hit = lookupCache.get(uid);
@@ -645,7 +608,7 @@ async function fetchPlayer(uid, { cache = false } = {}) {
   return result;
 }
 
-/* ---------- Log in with VRFS (one-time code in the username) ---------- */
+/* ---------- Log in with VRFS ---------- */
 
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
@@ -655,7 +618,6 @@ function makeCode() {
   return `${letters}-${crypto.randomInt(100, 1000)}`;
 }
 
-/** Step 1: the person confirmed it's them. Make a code for that player ID. */
 async function handleVrfsStart(request, response) {
   if (request.method !== 'POST') return sendJson(response, 405, { ok: false, error: 'Use POST.' });
   if (!isSameOrigin(request)) return sendJson(response, 403, { ok: false, error: 'This request came from another site.' });
@@ -689,15 +651,9 @@ async function handleVrfsStart(request, response) {
   });
   dropOldest(challenges);
 
-  sendJson(response, 200, {
-    ok: true,
-    challenge: token,
-    code,
-    expiresIn: Math.floor(CHALLENGE_TTL_MS / 1000),
-  });
+  sendJson(response, 200, { ok: true, challenge: token, code, expiresIn: Math.floor(CHALLENGE_TTL_MS / 1000) });
 }
 
-/** Step 2: the person says they set their username. Look it up and compare. */
 async function handleVrfsCheck(request, response) {
   if (request.method !== 'POST') return sendJson(response, 405, { ok: false, error: 'Use POST.' });
   if (!isSameOrigin(request)) return sendJson(response, 403, { ok: false, error: 'This request came from another site.' });
@@ -739,17 +695,20 @@ async function handleVrfsCheck(request, response) {
 
   challenges.delete(token);
   const info = { uid: challenge.uid, username: challenge.username };
-  const sessionId = createVrfsSession(info);
-  sendJson(response, 200, { ok: true, user: vrfsUserView(info) }, sessionCookie(sessionId));
+  sendJson(response, 200, { ok: true, user: vrfsUserView(info) }, sessionCookie(storeSession({ vrfs: info })));
 }
+
+/* ---------- Live chat (see chat-api.js) ---------- */
+
+const handleChat = createChat({ getSession, isSameOrigin, getClientIp, readJsonBody, sendJson });
 
 /* ---------- Server ---------- */
 
 const server = http.createServer(async (request, response) => {
   const requestUrl = new URL(request.url, `http://${request.headers.host || `localhost:${PORT}`}`);
 
-  // Badges + owner dashboard API (see badges-api.js)
   if (await handleBadges(request, response, requestUrl)) return;
+  if (await handleChat(request, response, requestUrl)) return;
 
   if (requestUrl.pathname === '/api/signup') return handleSignup(request, response);
   if (requestUrl.pathname === '/api/login') return handleLogin(request, response);
@@ -772,14 +731,9 @@ const server = http.createServer(async (request, response) => {
   }
 
   if (requestUrl.pathname === '/api/lookup') {
-    if (request.method !== 'GET') {
-      return sendJson(response, 405, { error: 'Use GET to look up a player.' });
-    }
-
+    if (request.method !== 'GET') return sendJson(response, 405, { error: 'Use GET to look up a player.' });
     const uid = requestUrl.searchParams.get('uid') || '';
-    if (!/^\d+$/.test(uid)) {
-      return sendJson(response, 400, { error: 'Enter a numeric player ID.' });
-    }
+    if (!/^\d+$/.test(uid)) return sendJson(response, 400, { error: 'Enter a numeric player ID.' });
     const result = await fetchPlayer(uid, { cache: true });
     if (result.status === 'not_found') return sendJson(response, 404, { ok: false, error: 'No player found with that ID.' });
     if (result.status === 'unavailable') return sendJson(response, 502, { error: 'The lookup service could not be reached. Try again in a moment.' });
@@ -787,21 +741,15 @@ const server = http.createServer(async (request, response) => {
   }
 
   if (requestUrl.pathname === '/api/avatar') {
-    if (request.method !== 'GET') {
-      return sendJson(response, 405, { error: 'Use GET to download a player picture.' });
-    }
+    if (request.method !== 'GET') return sendJson(response, 405, { error: 'Use GET to download a player picture.' });
     const uid = requestUrl.searchParams.get('uid') || '';
-    if (!/^\d+$/.test(uid)) {
-      return sendJson(response, 400, { error: 'A numeric player ID is required.' });
-    }
+    if (!/^\d+$/.test(uid)) return sendJson(response, 400, { error: 'A numeric player ID is required.' });
     await proxyAvatarDownload(response, uid);
     return;
   }
 
   if (requestUrl.pathname === '/api/check') {
-    if (request.method !== 'POST') {
-      return sendJson(response, 405, { error: 'Use POST to check item ownership.' });
-    }
+    if (request.method !== 'POST') return sendJson(response, 405, { error: 'Use POST to check item ownership.' });
     let payload;
     try {
       payload = await readJsonBody(request);
