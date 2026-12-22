@@ -170,7 +170,7 @@ html.xmas body { padding-bottom:56px; } /* room to scroll past the button */
   let carol = 0;
 
   function bell(freq, at) {
-    [[1, .07], [2, .018], [3, .006]].forEach(([multiple, volume]) => {
+    [[1, .3], [2, .08], [3, .03]].forEach(([multiple, volume]) => {
       const tone = audio.createOscillator();
       const gain = audio.createGain();
       tone.frequency.value = freq * multiple;
