@@ -81,6 +81,11 @@ html.xmas img.xmas-logo { display:block; width:68px; height:68px; border-radius:
 
 html.xmas .hub-hero .poster-center img { border-radius:0; box-shadow:none; aspect-ratio:1; object-fit:contain; }
 
+/* No frosted box behind the big logo */
+html.xmas .hub-hero .hub-poster { background:none; border:0; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+html.xmas .hub-hero .hub-poster::before,
+html.xmas .hub-hero .hub-poster::after { display:none; }
+
 /* Countdown */
 .xmas-timer {
   display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1.2rem;
