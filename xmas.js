@@ -86,6 +86,11 @@ html.xmas .hub-hero .hub-poster { background:none; border:0; box-shadow:none; -w
 html.xmas .hub-hero .hub-poster::before,
 html.xmas .hub-hero .hub-poster::after { display:none; }
 
+/* Music button */
+html.xmas body { padding-bottom:56px; } /* room to scroll past the button */
+.xmas-music { position:fixed; left:12px; bottom:12px; z-index:1000; padding:8px 14px; border:1px solid rgba(217,185,122,.55); border-radius:999px; background:#11271d; color:#f6f1e6; font:600 12px/1 "Inter",system-ui,sans-serif; cursor:pointer; }
+.xmas-music[aria-pressed="true"] { background:#9e1b2f; }
+
 /* Countdown */
 .xmas-timer {
   display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1.2rem;
@@ -141,6 +146,95 @@ html.xmas .hub-hero .hub-poster::after { display:none; }
   const poster = document.querySelector(".poster-center img");
   const posterSrc = poster && poster.getAttribute("src");
   if (poster) poster.src = "/assets/img/xmas-logo.png";
+
+  /* Music: old public-domain carols, played by the browser (no recording needed) */
+  const CAROLS = [
+    { beat: .42, notes: /* Silent Night */
+      "G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 " +
+      "A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 " +
+      "D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1.5 G4:.5 E4:1 G4:1.5 F4:.5 D4:1 C4:4" },
+    { beat: .3, notes: /* Jingle Bells */
+      "E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 " +
+      "F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 " +
+      "E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 " +
+      "F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 G4:1 G4:1 F4:1 D4:1 C4:4" },
+    { beat: .36, notes: /* We Wish You a Merry Christmas */
+      "G4:1 C5:1 C5:.5 D5:.5 C5:.5 B4:.5 A4:1 A4:1 A4:1 D5:1 D5:.5 E5:.5 D5:.5 C5:.5 B4:1 G4:1 " +
+      "G4:1 E5:1 E5:.5 F5:.5 E5:.5 D5:.5 C5:1 A4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:3" }
+  ];
+  const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const pitch = (n) => 440 * Math.pow(2, (STEP[n[0]] + 12 * (Number(n[1]) + 1) - 69) / 12);
+
+  let audio = null;
+  let musicTimer = 0;
+  let carol = 0;
+
+  function bell(freq, at) {
+    [[1, .07], [2, .018], [3, .006]].forEach(([multiple, volume]) => {
+      const tone = audio.createOscillator();
+      const gain = audio.createGain();
+      tone.frequency.value = freq * multiple;
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(volume, at + .01);
+      gain.gain.exponentialRampToValueAtTime(.0001, at + 1.4);
+      tone.connect(gain).connect(audio.destination);
+      tone.start(at);
+      tone.stop(at + 1.5);
+    });
+  }
+
+  function playCarol() {
+    const { beat, notes } = CAROLS[carol % CAROLS.length];
+    let at = audio.currentTime + .1;
+    notes.split(" ").forEach((item) => {
+      const [note, length] = item.split(":");
+      bell(pitch(note), at);
+      at += Number(length) * beat;
+    });
+    carol += 1;
+    musicTimer = setTimeout(playCarol, (at - audio.currentTime + 2) * 1000);
+  }
+
+  function stopMusic() {
+    clearTimeout(musicTimer);
+    if (audio) audio.close();
+    audio = null;
+  }
+
+  function startMusic() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx || audio) return;
+    audio = new Ctx();
+    playCarol();
+  }
+
+  const musicButton = document.createElement("button");
+  musicButton.type = "button";
+  musicButton.className = "xmas-music";
+
+  function showMusic() {
+    musicButton.textContent = audio ? "Music on" : "Music off";
+    musicButton.setAttribute("aria-pressed", String(Boolean(audio)));
+  }
+
+  const remember = (value) => { try { localStorage.setItem("xmas-music", value); } catch (_) {} };
+
+  musicButton.addEventListener("click", () => {
+    if (audio) stopMusic(); else startMusic();
+    remember(audio ? "on" : "off");
+    showMusic();
+  });
+  showMusic();
+  add(document.body, musicButton, null);
+
+  /* Browsers only allow sound after a tap, so carry on at the first one */
+  function resume(event) {
+    document.removeEventListener("click", resume, true);
+    let wanted = false;
+    try { wanted = localStorage.getItem("xmas-music") === "on"; } catch (_) {}
+    if (wanted && event.target !== musicButton && Date.now() < END) { startMusic(); showMusic(); }
+  }
+  document.addEventListener("click", resume, true);
 
   /* Countdown: front page only */
   let cells = [];
@@ -210,6 +304,7 @@ html.xmas .hub-hero .hub-poster::after { display:none; }
       cancelAnimationFrame(frame);
       if (onResize) window.removeEventListener("resize", onResize);
       added.forEach((node) => node.remove());
+      stopMusic();
       if (poster) poster.src = posterSrc;
       root.classList.remove("xmas");
       return;
