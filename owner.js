@@ -24,7 +24,10 @@
     logout: $("owner-logout"),
     app: $("owner-app"),
     form: $("give-form"),
-    idInput: $("give-id"),
+    who: $("give-who"),
+    hint: $("give-hint"),
+    matches: $("give-matches"),
+    picks: $("give-picks"),
     submit: $("give-submit"),
     status: $("owner-status"),
     list: $("owner-list"),
@@ -53,7 +56,7 @@
 
   function setStatus(kind, text) {
     els.status.hidden = false;
-    els.status.className = "login-status login-status--" + kind;
+    els.status.className = "dash-status dash-status--" + kind;
     els.status.textContent = text;
   }
 
@@ -75,12 +78,109 @@
   async function lookupProfile(uid) {
     if (profiles.has(uid)) return profiles.get(uid);
     const { data } = await api("/api/lookup?uid=" + encodeURIComponent(uid));
-    const profile = data && data.ok === true
-      ? { username: typeof data.username === "string" ? data.username.trim() : "", avatar: typeof data.avatar === "string" ? data.avatar.trim() : "" }
-      : null;
+    if (!data || data.ok !== true) return null;
+    const profile = { uid, username: data.username || "", avatar: data.avatar || "", type: "Player ID" };
     profiles.set(uid, profile);
     return profile;
   }
+
+  function avatar(src) {
+    const box = document.createElement("span");
+    box.className = "dash-avatar";
+    const url = safeImageUrl(src);
+    if (url) {
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = "";
+      img.onerror = () => img.remove();
+      box.appendChild(img);
+    }
+    return box;
+  }
+
+  function person(uid, profile) {
+    const wrap = document.createElement("span");
+    wrap.className = "dash-person";
+    const text = document.createElement("span");
+    const name = document.createElement("strong");
+    name.textContent = (profile && profile.username) || "Player " + uid;
+    const small = document.createElement("small");
+    small.textContent = (profile && profile.type && profile.type !== "Player ID" ? profile.type + " \u00b7 " : "ID ") + uid;
+    text.append(name, small);
+    wrap.append(avatar(profile && profile.avatar), text);
+    return wrap;
+  }
+
+  /* ---------- Find who you typed (name or ID) ---------- */
+
+  let target = null;   // the player ID that will get the badges
+  let searchRun = 0;
+  let searchTimer = 0;
+
+  function choose(uid, button) {
+    target = uid;
+    els.matches.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+  }
+
+  async function find() {
+    const run = ++searchRun;
+    const typed = els.who.value.trim();
+    target = null;
+    els.matches.replaceChildren();
+    els.hint.textContent = typed ? "Searching\u2026" : "";
+    if (!typed) return;
+
+    let found;
+    if (UID_RE.test(typed)) {
+      found = [(await lookupProfile(typed)) || { uid: typed }];
+    } else {
+      const { data } = await api("/api/owner/find?name=" + encodeURIComponent(typed));
+      found = (data && data.matches) || [];
+    }
+    if (run !== searchRun) return; // you kept typing
+
+    els.hint.textContent = !found.length
+      ? "No one found with that username. Try their player ID."
+      : found.length > 1 ? "More than one match. Pick the right one." : "";
+
+    found.forEach((profile) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "dash-match";
+      button.setAttribute("aria-pressed", "false");
+      button.appendChild(person(profile.uid, profile));
+      button.addEventListener("click", () => choose(profile.uid, button));
+      els.matches.appendChild(button);
+      if (found.length === 1) choose(profile.uid, button);
+    });
+  }
+
+  els.who.addEventListener("input", () => {
+    target = null;
+    searchRun += 1;
+    els.matches.replaceChildren();
+    els.hint.textContent = "";
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(find, 350);
+  });
+
+  /* Badge tick boxes are built from the BADGES list above */
+  Object.entries(BADGES).forEach(([key, info]) => {
+    const label = document.createElement("label");
+    label.className = "dash-pick";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.name = "badge";
+    input.value = key;
+    const img = document.createElement("img");
+    img.src = info.src;
+    img.alt = "";
+    img.className = "dash-icon dash-icon--" + key;
+    const text = document.createElement("span");
+    text.textContent = info.label;
+    label.append(input, img, text);
+    els.picks.appendChild(label);
+  });
 
   /* ---------- Access check ---------- */
 
@@ -121,8 +221,7 @@
     }
 
     els.pwSubmit.disabled = true;
-    els.pwSubmit.classList.add("is-loading");
-    try {
+        try {
       const { data } = await api("/api/owner/login", { method: "POST", body: JSON.stringify({ password }) });
       els.pwInput.value = "";
       if (data && data.ok === true) {
@@ -133,7 +232,6 @@
       }
     } finally {
       els.pwSubmit.disabled = false;
-      els.pwSubmit.classList.remove("is-loading");
     }
   });
 
@@ -151,6 +249,7 @@
       setStatus("error", "Couldn't load the list. Try again in a moment.");
       return;
     }
+    data.entries.forEach((e) => { if (e.username) profiles.set(e.uid, e); });
     entries = data.entries.slice().sort((a, b) => a.uid.localeCompare(b.uid, undefined, { numeric: true }));
     renderList();
   }
@@ -159,71 +258,43 @@
     const info = BADGES[key];
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "owner-chip owner-chip--" + key;
+    button.className = "dash-badge";
     button.title = "Remove " + info.label;
-    button.setAttribute("aria-label", "Remove " + info.label + " badge from " + entry.uid);
-
+    button.setAttribute("aria-label", "Remove " + info.label + " badge from " + (entry.username || entry.uid));
     const img = document.createElement("img");
     img.src = info.src;
     img.alt = "";
-    img.width = 18;
-    img.height = 18;
-
-    const text = document.createElement("span");
-    text.textContent = info.label;
-    const x = document.createElement("b");
-    x.textContent = "×";
-    x.setAttribute("aria-hidden", "true");
-
-    button.append(img, text, x);
+    img.className = "dash-icon dash-icon--" + key;
+    button.appendChild(img);
     button.addEventListener("click", () => removeBadge(entry.uid, key));
     return button;
   }
 
   function row(entry) {
     const li = document.createElement("li");
-    li.className = "owner-row";
-    li.dataset.uid = entry.uid;
+    li.className = "dash-row";
 
-    const avatar = document.createElement("div");
-    avatar.className = "owner-avatar";
-    const img = document.createElement("img");
-    img.alt = "";
-    img.hidden = true;
-    avatar.appendChild(img);
+    const holder = document.createElement("div");
+    holder.appendChild(person(entry.uid, profiles.get(entry.uid)));
 
-    const text = document.createElement("div");
-    text.className = "owner-row__text";
-    const name = document.createElement("strong");
-    name.className = "owner-row__name";
-    name.textContent = "Player " + entry.uid;
-    const id = document.createElement("span");
-    id.className = "owner-row__id";
-    id.textContent = "ID " + entry.uid;
-    text.append(name, id);
-
-    const chips = document.createElement("div");
-    chips.className = "owner-chips";
-    entry.badges.forEach((key) => { if (BADGES[key]) chips.appendChild(chip(entry, key)); });
+    const badges = document.createElement("div");
+    badges.className = "dash-badges";
+    entry.badges.forEach((key) => { if (BADGES[key]) badges.appendChild(chip(entry, key)); });
 
     const removeAll = document.createElement("button");
     removeAll.type = "button";
-    removeAll.className = "owner-remove-all";
+    removeAll.className = "dash-link";
     removeAll.textContent = "Remove all";
     removeAll.addEventListener("click", () => removeBadge(entry.uid, null));
 
-    li.append(avatar, text, chips, removeAll);
+    li.append(holder, badges, removeAll);
 
-    // Fill in the real name and picture once the lookup comes back.
-    lookupProfile(entry.uid).then((profile) => {
-      if (!profile) return;
-      if (profile.username) {
-        name.textContent = profile.username;
-        li.dataset.name = profile.username.toLowerCase();
-      }
-      const src = safeImageUrl(profile.avatar);
-      if (src) { img.src = src; img.hidden = false; img.onerror = () => { img.hidden = true; }; }
-    });
+    // Players without a Hub account: get their name and picture from VRFS.
+    if (!profiles.has(entry.uid)) {
+      lookupProfile(entry.uid).then((profile) => {
+        if (profile) holder.replaceChildren(person(entry.uid, profile));
+      });
+    }
     return li;
   }
 
@@ -232,10 +303,9 @@
     els.list.replaceChildren();
 
     const shown = entries.filter((entry) => {
-      if (!term) return true;
       const profile = profiles.get(entry.uid);
-      const name = profile && profile.username ? profile.username.toLowerCase() : "";
-      return entry.uid.includes(term) || name.includes(term);
+      const name = ((profile && profile.username) || "").toLowerCase();
+      return !term || entry.uid.includes(term) || name.includes(term);
     });
 
     shown.forEach((entry) => els.list.appendChild(row(entry)));
@@ -252,30 +322,28 @@
     event.preventDefault();
     clearStatus();
 
-    const uid = els.idInput.value.trim();
     const picked = [...els.form.querySelectorAll('input[name="badge"]:checked')].map((input) => input.value);
 
-    if (!UID_RE.test(uid)) { setStatus("error", "Enter a valid player ID (numbers only)."); els.idInput.focus(); return; }
+    if (!target) { setStatus("error", "Type a username or player ID, then pick who you mean."); els.who.focus(); return; }
     if (!picked.length) { setStatus("error", "Pick at least one badge."); return; }
 
+    const uid = target;
+    const name = els.who.value.trim();
     els.submit.disabled = true;
-    els.submit.classList.add("is-loading");
     try {
       const { status, data } = await api("/api/owner/badges", { method: "POST", body: JSON.stringify({ uid, badges: picked }) });
       if (status === 403) { window.location.reload(); return; }
       if (data && data.ok === true) {
-        const profile = await lookupProfile(uid);
-        const who = profile && profile.username ? profile.username + " (" + uid + ")" : "player " + uid;
-        setStatus("success", "Saved. " + who + " now has: " + data.badges.map((k) => BADGES[k].label).join(", ") + ".");
-        els.idInput.value = "";
-        els.form.querySelectorAll('input[name="badge"]').forEach((input) => { input.checked = false; });
+        setStatus("success", "Saved. " + name + " now has: " + data.badges.map((k) => BADGES[k].label).join(", ") + ".");
+        els.form.reset();
+        els.who.value = "";
+        find();
         await refresh();
       } else {
         setStatus("error", (data && data.error) || "Couldn't save that. Try again.");
       }
     } finally {
       els.submit.disabled = false;
-      els.submit.classList.remove("is-loading");
     }
   });
 
