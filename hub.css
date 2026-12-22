@@ -675,3 +675,59 @@
   box-shadow: none;
   filter: drop-shadow(0 14px 20px rgba(0, 0, 0, .55));
 }
+
+/* ---------- Badges on phones ---------- */
+@media (max-width: 520px) {
+  /* Top bar: show the badges next to your picture (name and ID stay hidden) */
+  .hub-body .account__text:has(.user-badges) {
+    display: flex;
+  }
+
+  .hub-body .account__name,
+  .hub-body .account__id {
+    display: none;
+  }
+
+  .hub-body .account__row .user-badges {
+    margin-left: 0;
+  }
+
+  /* Make room for them */
+  .hub-body .account-discord span {
+    display: none;
+  }
+
+  .hub-body .hub-brand img {
+    width: 84px;
+  }
+
+  /* Menu: one badge per line, with its meaning written beside it */
+  .hub-body .account__menu .user-badges {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .6rem;
+    line-height: 1;
+  }
+
+  .hub-body .account__menu .user-badges .user-badge {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    width: auto;
+    height: auto;
+  }
+
+  .hub-body .account__menu .user-badges .user-badge img {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .hub-body .account__menu .user-badges .user-badge::after {
+    position: static;
+    padding: 0;
+    border: 0;
+    background: none;
+    opacity: 1;
+    transform: none;
+  }
+}
