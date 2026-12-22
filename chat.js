@@ -2,7 +2,6 @@
   'use strict';
 
   const BADGE_NAMES = { dev: 'Developer', verified: 'Verified', beta: 'Beta tester' };
-  const MAX_ON_SCREEN = 150;
 
   const list = document.getElementById('messages');
   const form = document.getElementById('form');
@@ -12,12 +11,10 @@
   const onlineBox = document.getElementById('online');
   const loginNote = document.getElementById('login-note');
 
-  let me = null; // the logged-in player, or null
+  let me = null;
   let isAdmin = false;
-  let badgeMap = {}; // player id -> ["dev", "verified", ...]
+  let badgeMap = {};
   let statusTimer = 0;
-
-  /* ---------- Small helpers ---------- */
 
   function showStatus(text) {
     statusBox.textContent = text;
@@ -36,13 +33,8 @@
     return { response, data };
   }
 
-  function nearBottom() {
-    return list.scrollHeight - list.scrollTop - list.clientHeight < 80;
-  }
-
-  function scrollToBottom() {
-    list.scrollTop = list.scrollHeight;
-  }
+  const nearBottom = () => list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+  const scrollToBottom = () => { list.scrollTop = list.scrollHeight; };
 
   /* ---------- Badges next to names ---------- */
 
@@ -61,27 +53,23 @@
     }
   }
 
-  function refreshAllBadges() {
-    for (const item of list.children) {
-      const box = item.querySelector('.msg__badges');
-      if (box) fillBadges(box, item.dataset.uid);
-    }
-  }
-
   async function loadBadges() {
     try {
       const response = await fetch('/api/badges', { cache: 'no-store' });
       const data = await response.json();
       if (data && data.ok && data.badges && typeof data.badges === 'object') {
         badgeMap = data.badges;
-        refreshAllBadges();
+        for (const item of list.children) {
+          const box = item.querySelector('.msg__badges');
+          if (box) fillBadges(box, item.dataset.uid);
+        }
       }
     } catch (_) {
-      /* badges are optional, so ignore errors */
+      /* badges are optional */
     }
   }
 
-  /* ---------- Showing messages ---------- */
+  /* ---------- Messages ---------- */
 
   function renderMessage(message) {
     const item = document.createElement('li');
@@ -114,33 +102,33 @@
     badges.className = 'msg__badges';
     fillBadges(badges, String(message.uid));
     const time = document.createElement('time');
+    const sent = new Date(message.time);
     time.className = 'msg__time';
-    time.dateTime = new Date(message.time).toISOString();
-    time.textContent = new Date(message.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    time.dateTime = sent.toISOString();
+    // Old messages stay now, so show the date as well as the time
+    time.textContent = sent.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     head.append(name, badges, time);
 
     const text = document.createElement('p');
     text.className = 'msg__text';
-    text.textContent = message.text; // textContent, so nobody can inject HTML
+    text.textContent = message.text;
 
     body.append(head, text);
 
     if (isAdmin) {
       const actions = document.createElement('div');
       actions.className = 'msg__actions';
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'msg__action';
-      remove.textContent = 'Delete';
-      remove.addEventListener('click', () => moderate('/api/chat/delete', { id: message.id }));
-      actions.append(remove);
+      const addButton = (label, url, payload) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'msg__action';
+        button.textContent = label;
+        button.addEventListener('click', () => moderate(url, payload));
+        actions.append(button);
+      };
+      addButton('Delete', '/api/chat/delete', { id: message.id });
       if (!me || String(message.uid) !== String(me.uid)) {
-        const mute = document.createElement('button');
-        mute.type = 'button';
-        mute.className = 'msg__action';
-        mute.textContent = 'Mute 10 min';
-        mute.addEventListener('click', () => moderate('/api/chat/mute', { uid: message.uid, minutes: 10 }));
-        actions.append(mute);
+        addButton('Mute 10 min', '/api/chat/mute', { uid: message.uid, minutes: 10 });
       }
       body.append(actions);
     }
@@ -152,7 +140,6 @@
   function addMessage(message) {
     const stick = nearBottom() || (me && String(message.uid) === String(me.uid));
     list.append(renderMessage(message));
-    while (list.children.length > MAX_ON_SCREEN) list.firstElementChild.remove();
     if (stick) scrollToBottom();
   }
 
@@ -169,17 +156,10 @@
   /* ---------- The box you type in ---------- */
 
   function updateComposer() {
-    if (me) {
-      input.disabled = false;
-      sendButton.disabled = false;
-      input.placeholder = `Message as ${me.username}…`;
-      loginNote.hidden = true;
-    } else {
-      input.disabled = true;
-      sendButton.disabled = true;
-      input.placeholder = 'Log in to chat';
-      loginNote.hidden = false;
-    }
+    input.disabled = !me;
+    sendButton.disabled = !me;
+    input.placeholder = me ? `Message as ${me.username}…` : 'Log in to chat';
+    loginNote.hidden = Boolean(me);
   }
 
   form.addEventListener('submit', async (event) => {
@@ -210,41 +190,34 @@
 
   /* ---------- Live connection ---------- */
 
-  function parse(event) {
-    try {
-      return JSON.parse(event.data);
-    } catch (_) {
-      return null;
-    }
-  }
-
   function connect() {
     const source = new EventSource('/api/chat/stream');
+    const on = (name, handler) => source.addEventListener(name, (event) => {
+      let data;
+      try {
+        data = JSON.parse(event.data);
+      } catch (_) {
+        return;
+      }
+      handler(data);
+    });
 
-    source.addEventListener('hello', (event) => {
-      const data = parse(event);
-      if (!data) return;
+    on('hello', (data) => {
       me = data.user || null;
       isAdmin = Boolean(data.admin);
       if (data.maxLength) input.maxLength = data.maxLength;
       updateComposer();
     });
 
-    source.addEventListener('history', (event) => {
-      const messages = parse(event);
+    on('history', (messages) => {
       if (!Array.isArray(messages)) return;
       list.replaceChildren(...messages.map(renderMessage));
       scrollToBottom();
     });
 
-    source.addEventListener('message', (event) => {
-      const message = parse(event);
-      if (message) addMessage(message);
-    });
+    on('message', addMessage);
 
-    source.addEventListener('delete', (event) => {
-      const data = parse(event);
-      if (!data) return;
+    on('delete', (data) => {
       for (const item of list.children) {
         if (item.dataset.id === data.id) {
           item.remove();
@@ -253,10 +226,7 @@
       }
     });
 
-    source.addEventListener('online', (event) => {
-      const data = parse(event);
-      if (data) onlineBox.textContent = `${data.count} online`;
-    });
+    on('online', (data) => { onlineBox.textContent = `${data.count} online`; });
 
     source.addEventListener('error', () => {
       onlineBox.textContent = 'Reconnecting…';
