@@ -96,11 +96,99 @@
   .hub-brand .logo-egg .egg-tag { transition-duration: .001ms !important; }
 }
   </style>
+  <style>
+/* ===== New home page ===== */
+body.home.hub-body { --accent:#ff2a2a; --accent-2:#fff; --surface:#141416; --edge:rgba(255,255,255,.11); background:#0a0a0b; overflow-x:hidden; }
+html.xmas body.home.hub-body { --accent:#d9b97a; --surface:#10261c; --edge:rgba(217,185,122,.24); }
+html:not(.xmas) body.home.hub-body::before { display:none; }
+body.home.hub-body .progress { position:fixed; inset:0 auto auto 0; z-index:100; width:100%; height:3px; background:var(--accent); transform-origin:left; transform:scaleX(0); }
+
+/* Hero */
+body.home.hub-body .hub-hero { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:32px; align-items:center; min-height:min(640px,78vh); padding:48px 0; border:0; background:none; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+body.home.hub-body .hub-hero__copy { padding:0; border:0; background:none; box-shadow:none; }
+body.home.hub-body .hub-hero h1 { margin:14px 0 20px; font-size:clamp(4rem,10.5vw,8.6rem); line-height:.86; letter-spacing:-.015em; text-transform:uppercase; }
+body.home.hub-body .hub-hero h1 .line { display:block; overflow:hidden; padding:0 .08em .04em 0; }
+body.home.hub-body .hub-hero h1 .line > * { display:block; animation:rise .9s cubic-bezier(.16,1,.3,1) both; }
+body.home.hub-body .hub-hero h1 .line + .line > * { animation-delay:.13s; }
+body.home.hub-body .hub-hero h1 em { font-style:italic; color:var(--accent); }
+@keyframes rise { from { transform:translateY(105%) skewY(6deg); } to { transform:none; } }
+body.home.hub-body .hub-lede { max-width:30rem; }
+body.home.hub-body .hub-actions { gap:12px; flex-wrap:wrap; }
+body.home.hub-body .hub-actions a { position:relative; overflow:hidden; display:inline-flex; align-items:center; gap:10px; min-height:52px; padding:0 22px; border-radius:6px; font-weight:700; text-decoration:none; transition:transform .25s cubic-bezier(.16,1,.3,1), border-color .25s; }
+body.home.hub-body .hub-text-link { border:1px solid var(--edge); }
+body.home.hub-body .hub-actions a:hover { transform:translateY(-3px); border-color:var(--accent); }
+body.home.hub-body .hub-actions a::after { content:""; position:absolute; inset:0 auto 0 -60%; width:40%; background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent); transform:skewX(-20deg); transition:left .5s; }
+body.home.hub-body .hub-actions a:hover::after { left:130%; }
+html:not(.xmas) body.home.hub-body .hub-button { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+/* Logo stage */
+body.home.hub-body .hub-poster { position:relative; display:grid; place-items:center; align-content:center; min-height:440px; padding:0 0 48px; overflow:visible; border:0; background:none; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; perspective:900px; }
+body.home.hub-body .hub-poster::before, body.home.hub-body .hub-poster::after, body.home.hub-body .poster-lines, body.home.hub-body .poster-top, body.home.hub-body .poster-center p { display:none; }
+body.home.hub-body .poster-ring { position:absolute; inset:0; margin:auto; width:min(420px,100%); height:auto; aspect-ratio:1; border:1px solid var(--edge); border-radius:50%; animation:spin 24s linear infinite; }
+body.home.hub-body .poster-ring::before, body.home.hub-body .poster-ring::after { content:""; position:absolute; top:-7px; left:50%; width:13px; height:13px; border-radius:50%; background:var(--accent); }
+body.home.hub-body .poster-ring::after { top:auto; bottom:-4px; width:7px; height:7px; }
+@keyframes spin { to { transform:rotate(360deg); } }
+body.home.hub-body .tilt { position:relative; transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)); transition:transform .2s ease-out; }
+body.home.hub-body .poster-center { position:static; transform:none; margin:0; animation:float 5s ease-in-out infinite; }
+body.home.hub-body .poster-center img { display:block; width:min(320px,68vw); height:auto; margin:auto; filter:drop-shadow(0 30px 40px rgba(0,0,0,.6)); }
+@keyframes float { 50% { transform:translateY(-16px); } }
+body.home.hub-body .poster-bottom { position:absolute; left:0; right:0; bottom:0; justify-content:center; gap:10px; border:0; }
+
+/* Ticker */
+.ticker { width:100vw; margin-left:calc(50% - 50vw); overflow:hidden; border-block:1px solid var(--edge); background:var(--surface); white-space:nowrap; }
+.ticker div { display:inline-block; animation:slide 28s linear infinite; }
+.ticker span { display:inline-block; padding:14px 0; font:800 1.5rem/1 "Barlow Condensed",sans-serif; text-transform:uppercase; letter-spacing:.04em; }
+.ticker span::after { content:"/"; margin:0 28px; color:var(--accent); }
+@keyframes slide { to { transform:translateX(-50%); } }
+
+/* Stats */
+body.home.hub-body .hub-stats { border:0; border-bottom:1px solid var(--edge); border-radius:0; background:none; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; padding:44px 0; }
+body.home.hub-body .hub-stats strong { font-size:clamp(3.4rem,8vw,6rem); line-height:1; font-variant-numeric:tabular-nums; }
+
+/* Tool cards */
+body.home.hub-body .section-heading h2 { font-size:clamp(2.8rem,7vw,5rem); line-height:.95; text-transform:uppercase; }
+body.home.hub-body .tool-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+body.home.hub-body .tool-card { position:relative; display:flex; flex-direction:column; padding:22px; overflow:hidden; border:1px solid var(--edge); border-radius:10px; background:var(--surface); box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+body.home.hub-body .tool-card::before { content:""; position:absolute; inset:0; background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.1),transparent 70%); opacity:0; transition:opacity .3s; pointer-events:none; }
+body.home.hub-body .tool-card::after { content:""; position:absolute; left:0; bottom:0; width:100%; height:4px; background:var(--accent); transform:scaleX(0); transform-origin:left; transition:transform .4s cubic-bezier(.16,1,.3,1); }
+body.home.hub-body .tool-card:hover, body.home.hub-body .tool-card:focus-visible { transform:translateY(-8px); border-color:var(--accent); }
+body.home.hub-body .tool-card:hover::before { opacity:1; }
+body.home.hub-body .tool-card:hover::after, body.home.hub-body .tool-card:focus-visible::after { transform:none; }
+body.home.hub-body [data-reveal].tool-card { transition:opacity .6s, transform .35s cubic-bezier(.16,1,.3,1), border-color .3s; }
+body.home.hub-body .tool-icon { display:none; }
+.demo { height:128px; margin:20px 0; padding:16px; border-radius:6px; background:rgba(0,0,0,.35); }
+.demo--search b { display:block; overflow:hidden; white-space:nowrap; width:0; padding:10px 0; border-right:2px solid var(--accent); font:600 1.2rem/1 ui-monospace,monospace; animation:type 4s steps(9) infinite; }
+@keyframes type { 45%,85% { width:9ch; } 100% { width:0; } }
+.demo--search i, .demo--chat i { display:block; height:10px; margin-top:12px; border-radius:3px; background:rgba(255,255,255,.14); }
+.demo--search i { width:70%; }
+.demo--locker { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
+.demo--locker i { border-radius:4px; background:rgba(255,255,255,.09); animation:light 3.6s infinite; }
+.demo--locker i:nth-child(3n) { animation-delay:.6s; } .demo--locker i:nth-child(4n) { animation-delay:1.4s; } .demo--locker i:nth-child(5n) { animation-delay:2.3s; }
+@keyframes light { 0%,30%,100% { background:rgba(255,255,255,.09); } 12% { background:var(--accent); } }
+.demo--chat i { width:60%; height:22px; margin:0 0 10px; border-radius:11px; animation:pop 4.5s cubic-bezier(.16,1,.3,1) infinite both; }
+.demo--chat i:nth-child(2) { width:45%; margin-left:auto; background:var(--accent); animation-delay:.5s; }
+.demo--chat i:nth-child(3) { width:72%; animation-delay:1s; }
+@keyframes pop { 0% { opacity:0; transform:translateY(12px) scale(.9); } 10%,85% { opacity:1; transform:none; } 100% { opacity:0; } }
+body.home.hub-body .hub-next { border:1px dashed var(--edge); border-radius:10px; background:none; box-shadow:none; }
+
+@media (max-width:800px) {
+  body.home.hub-body .hub-hero { grid-template-columns:1fr; min-height:0; padding:28px 0 40px; }
+  body.home.hub-body .hub-poster { min-height:340px; }
+  body.home.hub-body .poster-ring { width:min(320px,90%); }
+  body.home.hub-body .poster-center img { width:min(230px,62vw); }
+  body.home.hub-body .tool-grid { grid-template-columns:1fr; }
+}
+@media (prefers-reduced-motion:reduce) {
+  body.home.hub-body *, body.home.hub-body *::before, body.home.hub-body *::after { animation:none !important; }
+  .demo--search b { width:9ch; }
+}
+</style>
   <script src="hub.js" defer></script>
   <script src="account.js" defer></script>
   <script src="password.js" defer></script>
 </head>
-<body class="hub-body">
+<body class="hub-body home">
+  <div class="progress" aria-hidden="true"></div>
   <div class="hub-topline"><div class="hub-shell"><span>VRFS COMMUNITY TOOLS</span><span>EST. FOR MATCHDAY <i aria-hidden="true">●</i></span></div></div>
 
   <header class="hub-header hub-shell">
@@ -130,7 +218,7 @@
     <section class="hub-hero" aria-labelledby="hero-title">
       <div class="hub-hero__copy" data-reveal>
         <p class="hub-kicker"><span class="kicker-bar"></span> THE VRFS PLAYERS’ ROOM</p>
-        <h1 id="hero-title">Your game.<br><em>Your hub.</em></h1>
+        <h1 id="hero-title"><span class="line"><span>Your game.</span></span> <span class="line"><em>Your hub.</em></span></h1>
         <p class="hub-lede">Player lookups, locker checks and live chat, all pitch-side. Pick a tool and get straight to it.</p>
         <div class="hub-actions">
           <a class="hub-button" href="lookup.html">Find a player <span aria-hidden="true">↗</span></a>
@@ -144,13 +232,17 @@
         <div class="poster-lines" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         <div class="poster-ring" aria-hidden="true"></div>
         <div class="poster-top"><span>VRFS / HUB</span><span>FIELD GUIDE 001</span></div>
-        <div class="poster-center">
+        <div class="tilt">
+          <div class="poster-center">
           <img src="assets/img/vrfs-logo.png" alt="VRFS">
           <p>PLAY THE<br><strong>COMMUNITY.</strong></p>
+        </div>
         </div>
         <div class="poster-bottom"><span>PLAYER LOOKUP</span><b>•</b><span>LOCKER CHECKER</span><b>•</b><span>LIVE CHAT</span></div>
       </div>
     </section>
+
+    <div class="ticker" aria-hidden="true"><div><span>Player lookup</span><span>Locker checker</span><span>Live chat</span><span>Free tools</span><span>Community-made</span><span>Player lookup</span><span>Locker checker</span><span>Live chat</span><span>Free tools</span><span>Community-made</span><span>Player lookup</span><span>Locker checker</span><span>Live chat</span><span>Free tools</span><span>Community-made</span><span>Player lookup</span><span>Locker checker</span><span>Live chat</span><span>Free tools</span><span>Community-made</span></div></div>
 
     <section class="hub-stats" aria-label="VRFS Hub facts" data-reveal>
       <div><strong>03</strong><span>tools ready</span></div>
@@ -168,6 +260,7 @@
         <a class="tool-card" href="lookup.html" data-reveal>
           <div class="tool-card__top"><span>01 / PLAYER SEARCH</span><span class="tool-arrow" aria-hidden="true">↗</span></div>
           <div class="tool-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><circle cx="20" cy="20" r="11"/><path d="m28 28 11 11"/><path d="M15 20h10m-5-5v10"/></svg></div>
+          <div class="demo demo--search" aria-hidden="true"><b>123456789</b><i></i></div>
           <h3>Player lookup</h3>
           <p>Search by numeric VRFS ID and bring up a player’s username and profile picture.</p>
           <span class="tool-card__link">Open player lookup <b aria-hidden="true">→</b></span>
@@ -176,6 +269,7 @@
         <a class="tool-card" href="locker.html" data-reveal>
           <div class="tool-card__top"><span>02 / LOCKER SEARCH</span><span class="tool-arrow" aria-hidden="true">↗</span></div>
           <div class="tool-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M8 17.5 24 9l16 8.5v19L24 45 8 36.5v-19Z"/><path d="m8.5 18 15.5 8 15.5-8M24 26v18m-8-31 16 9"/></svg></div>
+          <div class="demo demo--locker" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
           <h3>Locker checker</h3>
           <p>Browse all 2,416 items and see what the VRFS service reports for a player.</p>
           <span class="tool-card__link">Browse the locker <b aria-hidden="true">→</b></span>
@@ -185,6 +279,7 @@
         <a class="tool-card" href="/chat" data-reveal>
           <div class="tool-card__top"><span>03 / LIVE CHAT</span><span class="tool-arrow" aria-hidden="true">↗</span></div>
           <div class="tool-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M7 9h34v24H20l-10 8v-8H7Z"/></svg></div>
+          <div class="demo demo--chat" aria-hidden="true"><i></i><i></i><i></i></div>
           <h3>Live chat</h3>
           <p>Talk to other VRFS players in real time. Log in to send messages.</p>
           <span class="tool-card__link">Open live chat <b aria-hidden="true">→</b></span>
@@ -206,5 +301,62 @@
       <span class="hub-footer__note">Fan-made community project · Not affiliated with VRFS</span>
     </div>
   </footer>
+<script>
+/* Home page animations */
+document.addEventListener("DOMContentLoaded", () => {
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const bar = document.querySelector(".progress");
+  const progress = () => {
+    const room = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.transform = "scaleX(" + (room > 0 ? window.scrollY / room : 0) + ")";
+  };
+  window.addEventListener("scroll", progress, { passive: true });
+  progress();
+
+  /* Light follows the mouse across the tool cards */
+  document.querySelectorAll(".tool-card").forEach((card) => {
+    card.addEventListener("pointermove", (event) => {
+      const box = card.getBoundingClientRect();
+      card.style.setProperty("--mx", event.clientX - box.left + "px");
+      card.style.setProperty("--my", event.clientY - box.top + "px");
+    });
+  });
+
+  if (calm) return;
+
+  /* The big logo leans towards the mouse */
+  const stage = document.querySelector(".hub-poster");
+  const tilt = document.querySelector(".tilt");
+  stage.addEventListener("pointermove", (event) => {
+    const box = stage.getBoundingClientRect();
+    tilt.style.setProperty("--ry", ((event.clientX - box.left) / box.width - .5) * 24 + "deg");
+    tilt.style.setProperty("--rx", (.5 - (event.clientY - box.top) / box.height) * 24 + "deg");
+  });
+  stage.addEventListener("pointerleave", () => {
+    tilt.style.setProperty("--rx", "0deg");
+    tilt.style.setProperty("--ry", "0deg");
+  });
+
+  /* Numbers count up when you reach them */
+  const counter = new IntersectionObserver((entries) => {
+    entries.forEach(({ isIntersecting, target }) => {
+      if (!isIntersecting) return;
+      counter.unobserve(target);
+      const end = Number(target.textContent.replace(/,/g, ""));
+      const width = target.textContent.length;
+      const start = performance.now();
+      const step = (now) => {
+        const t = Math.min((now - start) / 1400, 1);
+        const value = Math.round(end * (1 - Math.pow(1 - t, 3)));
+        target.textContent = width === 2 ? String(value).padStart(2, "0") : value.toLocaleString("en-GB");
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  });
+  document.querySelectorAll(".hub-stats strong").forEach((node) => counter.observe(node));
+});
+</script>
 </body>
 </html>
