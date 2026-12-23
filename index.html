@@ -193,6 +193,23 @@ body.home.hub-body .links-open:hover { border-color:var(--accent); }
 .links nav a:last-child { grid-column:1 / -1; }
 @media (max-width:620px) { .links nav { grid-template-columns:1fr; } }
 
+/* Christmas look for the official websites button and pop-up (same green as the rest) */
+.links-row { margin-top:12px; }
+body.home.hub-body .links-open { border:1px solid #d9b97a; background:#10261c; color:#f4e6c4; }
+body.home.hub-body .links-open:hover { border-color:#f4e6c4; background:#173526; }
+.links { border-color:rgba(217,185,122,.35); border-top:4px solid #d9b97a; background:#10261c; }
+.links::backdrop { background:rgba(5,18,12,.82); }
+.links header { border-bottom:3px dashed rgba(196,48,48,.75); background:radial-gradient(circle,rgba(255,255,255,.5) 1px,transparent 1.6px) 0 0/34px 34px, #10261c; }
+.links h2 { color:#f4e6c4; }
+.links header p, .links small { color:#b9c9bd; }
+.links button { border-color:#d9b97a; color:#f4e6c4; background:#10261c; }
+.links button:hover { background:#d9b97a; color:#10261c; }
+.links nav { border-top:0; background:rgba(217,185,122,.22); }
+.links nav a { background:#10261c; color:#f4e6c4; }
+.links nav a:hover, .links nav a:focus-visible { background:#173526; box-shadow:inset 3px 0 0 #c43030; }
+.links nav a::after { color:#d9b97a; }
+.links nav a:hover::after { color:#fff; }
+
 @media (max-width:800px) {
   body.home.hub-body .hub-hero { grid-template-columns:1fr; min-height:0; padding:28px 0 40px; }
   body.home.hub-body .hub-poster { min-height:340px; }
@@ -246,6 +263,8 @@ body.home.hub-body .links-open:hover { border-color:var(--accent); }
           <a class="hub-button" href="lookup.html">Find a player <span aria-hidden="true">↗</span></a>
           <a class="hub-text-link" href="locker.html">Check a locker <span aria-hidden="true">→</span></a>
           <a class="hub-text-link" href="/chat">Live chat <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="links-row">
           <button type="button" class="hub-text-link links-open" onclick="document.getElementById('links').showModal()">VRFS official websites <span aria-hidden="true">↗</span></button>
         </div>
         <div class="hub-proof"><span class="proof-mark">✓</span> Community-made <i></i> Free tools</div>
