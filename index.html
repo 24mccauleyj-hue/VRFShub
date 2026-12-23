@@ -171,6 +171,12 @@ body.home.hub-body .tool-icon { display:none; }
 @keyframes pop { 0% { opacity:0; transform:translateY(12px) scale(.9); } 10%,85% { opacity:1; transform:none; } 100% { opacity:0; } }
 body.home.hub-body .hub-next { border:1px dashed var(--edge); border-radius:10px; background:none; box-shadow:none; }
 
+/* Official websites button */
+body.home.hub-body .official { margin:36px 0 0; text-align:center; }
+body.home.hub-body .official summary { display:inline-block; cursor:pointer; list-style:none; }
+body.home.hub-body .official summary::-webkit-details-marker { display:none; }
+body.home.hub-body .official__links { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:16px; }
+
 @media (max-width:800px) {
   body.home.hub-body .hub-hero { grid-template-columns:1fr; min-height:0; padding:28px 0 40px; }
   body.home.hub-body .hub-poster { min-height:340px; }
@@ -234,15 +240,28 @@ body.home.hub-body .hub-next { border:1px dashed var(--edge); border-radius:10px
         <div class="poster-top"><span>VRFS / HUB</span><span>FIELD GUIDE 001</span></div>
         <div class="tilt">
           <div class="poster-center">
-          <img src="assets/img/vrfs-logo.png" alt="VRFS">
-          <p>PLAY THE<br><strong>COMMUNITY.</strong></p>
-        </div>
+            <img src="assets/img/vrfs-logo.png" alt="VRFS">
+            <p>PLAY THE<br><strong>COMMUNITY.</strong></p>
+          </div>
         </div>
         <div class="poster-bottom"><span>PLAYER LOOKUP</span><b>•</b><span>LOCKER CHECKER</span><b>•</b><span>LIVE CHAT</span></div>
       </div>
     </section>
 
     <div class="ticker" aria-hidden="true"><div><span>Player lookup</span><span>Locker checker</span><span>Live chat</span><span>Free tools</span><span>Community-made</span><span>Player lookup</span><span>Locker checker</span><span>Live chat</span><span>Free tools</span><span>Community-made</span><span>Player lookup</span><span>Locker checker</span><span>Live chat</span><span>Free tools</span><span>Community-made</span><span>Player lookup</span><span>Locker checker</span><span>Live chat</span><span>Free tools</span><span>Community-made</span></div></div>
+
+    <details class="official">
+      <summary class="hub-button">VRFS official websites!</summary>
+      <div class="official__links">
+        <a class="hub-text-link" href="https://jerseys.vrfs.gg/" target="_blank" rel="noopener noreferrer">👕 Jersey Editor</a>
+        <a class="hub-text-link" href="https://my.vrfs.gg/" target="_blank" rel="noopener noreferrer">👤 Player Portal</a>
+        <a class="hub-text-link" href="https://vrfs.gg/club" target="_blank" rel="noopener noreferrer">🛡️ Club Customiser</a>
+        <a class="hub-text-link" href="https://helpdesk.vrfs.gg/applications" target="_blank" rel="noopener noreferrer">🎖️ CC Badge Application</a>
+        <a class="hub-text-link" href="https://docs.google.com/forms/d/1pHn7n-R-D0QQ95HZvayUtTC_Jr_EYNWbT5nhWixm-rw/viewform" target="_blank" rel="noopener noreferrer">🎥 CC Role Application</a>
+        <a class="hub-text-link" href="https://vrfs.gg/tournaments/" target="_blank" rel="noopener noreferrer">🏆 Tournament Tracker</a>
+        <a class="hub-text-link" href="https://helpdesk.vrfs.gg" target="_blank" rel="noopener noreferrer">❓ Help Desk</a>
+      </div>
+    </details>
 
     <section class="hub-stats" aria-label="VRFS Hub facts" data-reveal>
       <div><strong>03</strong><span>tools ready</span></div>
