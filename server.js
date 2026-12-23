@@ -1292,8 +1292,8 @@ const server = http.createServer(async (request, response) => {
       `http://${request.headers.host || `localhost:${PORT}`}`
     );
 
+       if (await require("./stats")(request, response, requestUrl)) return;
     if (await handleBadges(request, response, requestUrl)) return;
-    if (await handleChat(request, response, requestUrl)) return;
 
     if (requestUrl.pathname === "/api/signup") {
       return await handleSignup(request, response);
