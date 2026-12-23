@@ -171,11 +171,27 @@ body.home.hub-body .tool-icon { display:none; }
 @keyframes pop { 0% { opacity:0; transform:translateY(12px) scale(.9); } 10%,85% { opacity:1; transform:none; } 100% { opacity:0; } }
 body.home.hub-body .hub-next { border:1px dashed var(--edge); border-radius:10px; background:none; box-shadow:none; }
 
-/* Official websites button */
-body.home.hub-body .official { margin:36px 0 0; text-align:center; }
-body.home.hub-body .official summary { display:inline-block; cursor:pointer; list-style:none; }
-body.home.hub-body .official summary::-webkit-details-marker { display:none; }
-body.home.hub-body .official__links { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:16px; }
+/* Official websites */
+body.home.hub-body .links-open { display:inline-flex; align-items:center; gap:10px; min-height:52px; padding:0 22px; border-radius:6px; background:none; color:#fff; font:inherit; font-size:.85rem; font-weight:700; cursor:pointer; }
+body.home.hub-body .links-open:hover { border-color:var(--accent); }
+.links { width:min(760px,calc(100% - 24px)); max-height:88vh; padding:0; border:1px solid rgba(255,255,255,.14); border-top:3px solid #ff2a2a; border-radius:10px; background:#101012; color:#fff; box-shadow:0 40px 100px rgba(0,0,0,.7); }
+.links::backdrop { background:rgba(0,0,0,.78); backdrop-filter:blur(8px); }
+.links[open] { animation:links-in .3s cubic-bezier(.16,1,.3,1); }
+@keyframes links-in { from { opacity:0; transform:translateY(20px); } }
+.links header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:24px 26px 18px; }
+.links h2 { margin:0; font:800 2.4rem/1 "Barlow Condensed",sans-serif; text-transform:uppercase; }
+.links header p { margin:8px 0 0; color:#a5a5ad; font-size:.85rem; }
+.links button { padding:8px 14px; border:1px solid rgba(255,255,255,.2); border-radius:6px; background:none; color:#fff; font:600 .75rem Inter,sans-serif; cursor:pointer; }
+.links button:hover { background:#fff; color:#0a0a0b; }
+.links nav { display:grid; grid-template-columns:1fr 1fr; gap:1px; border-top:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.1); }
+.links nav a { position:relative; display:block; padding:18px 48px 18px 26px; background:#101012; color:#fff; text-decoration:none; transition:background .2s, box-shadow .2s; }
+.links nav a:hover, .links nav a:focus-visible { background:#1a1a1e; box-shadow:inset 3px 0 0 #ff2a2a; }
+.links nav a::after { content:"↗"; position:absolute; right:22px; top:20px; color:#6d6d75; transition:color .2s, transform .2s; }
+.links nav a:hover::after { color:#ff2a2a; transform:translate(3px,-3px); }
+.links strong { display:block; font:700 1.35rem/1.1 "Barlow Condensed",sans-serif; text-transform:uppercase; letter-spacing:.02em; }
+.links small { display:block; margin-top:4px; color:#a5a5ad; font-size:.76rem; }
+.links nav a:last-child { grid-column:1 / -1; }
+@media (max-width:620px) { .links nav { grid-template-columns:1fr; } }
 
 @media (max-width:800px) {
   body.home.hub-body .hub-hero { grid-template-columns:1fr; min-height:0; padding:28px 0 40px; }
@@ -230,6 +246,7 @@ body.home.hub-body .official__links { display:flex; flex-wrap:wrap; justify-cont
           <a class="hub-button" href="lookup.html">Find a player <span aria-hidden="true">↗</span></a>
           <a class="hub-text-link" href="locker.html">Check a locker <span aria-hidden="true">→</span></a>
           <a class="hub-text-link" href="/chat">Live chat <span aria-hidden="true">→</span></a>
+          <button type="button" class="hub-text-link links-open" onclick="document.getElementById('links').showModal()">VRFS official websites <span aria-hidden="true">↗</span></button>
         </div>
         <div class="hub-proof"><span class="proof-mark">✓</span> Community-made <i></i> Free tools</div>
       </div>
@@ -249,19 +266,6 @@ body.home.hub-body .official__links { display:flex; flex-wrap:wrap; justify-cont
     </section>
 
     <div class="ticker" aria-hidden="true"><div><span>Player lookup</span><span>Locker checker</span><span>Live chat</span><span>Free tools</span><span>Community-made</span><span>Player lookup</span><span>Locker checker</span><span>Live chat</span><span>Free tools</span><span>Community-made</span><span>Player lookup</span><span>Locker checker</span><span>Live chat</span><span>Free tools</span><span>Community-made</span><span>Player lookup</span><span>Locker checker</span><span>Live chat</span><span>Free tools</span><span>Community-made</span></div></div>
-
-    <details class="official">
-      <summary class="hub-button">VRFS official websites!</summary>
-      <div class="official__links">
-        <a class="hub-text-link" href="https://jerseys.vrfs.gg/" target="_blank" rel="noopener noreferrer">👕 Jersey Editor</a>
-        <a class="hub-text-link" href="https://my.vrfs.gg/" target="_blank" rel="noopener noreferrer">👤 Player Portal</a>
-        <a class="hub-text-link" href="https://vrfs.gg/club" target="_blank" rel="noopener noreferrer">🛡️ Club Customiser</a>
-        <a class="hub-text-link" href="https://helpdesk.vrfs.gg/applications" target="_blank" rel="noopener noreferrer">🎖️ CC Badge Application</a>
-        <a class="hub-text-link" href="https://docs.google.com/forms/d/1pHn7n-R-D0QQ95HZvayUtTC_Jr_EYNWbT5nhWixm-rw/viewform" target="_blank" rel="noopener noreferrer">🎥 CC Role Application</a>
-        <a class="hub-text-link" href="https://vrfs.gg/tournaments/" target="_blank" rel="noopener noreferrer">🏆 Tournament Tracker</a>
-        <a class="hub-text-link" href="https://helpdesk.vrfs.gg" target="_blank" rel="noopener noreferrer">❓ Help Desk</a>
-      </div>
-    </details>
 
     <section class="hub-stats" aria-label="VRFS Hub facts" data-reveal>
       <div><strong>03</strong><span>tools ready</span></div>
@@ -312,6 +316,22 @@ body.home.hub-body .official__links { display:flex; flex-wrap:wrap; justify-cont
       <span class="hub-next__mark" aria-hidden="true">+</span>
     </section>
   </main>
+
+  <dialog id="links" class="links" aria-labelledby="links-title" onclick="if (event.target === this) this.close()">
+    <header>
+      <div><h2 id="links-title">Official websites</h2><p>VRFS pages, all in one place. Each opens in a new tab.</p></div>
+      <form method="dialog"><button>Close</button></form>
+    </header>
+    <nav aria-label="Official VRFS links">
+      <a href="https://jerseys.vrfs.gg/" target="_blank" rel="noopener noreferrer"><strong>Jersey Editor</strong><small>Design your kit</small></a>
+      <a href="https://my.vrfs.gg/" target="_blank" rel="noopener noreferrer"><strong>Player Portal</strong><small>Your VRFS account</small></a>
+      <a href="https://vrfs.gg/club" target="_blank" rel="noopener noreferrer"><strong>Club Customiser</strong><small>Set up your club</small></a>
+      <a href="https://vrfs.gg/tournaments/" target="_blank" rel="noopener noreferrer"><strong>Tournament Tracker</strong><small>Follow competitions</small></a>
+      <a href="https://helpdesk.vrfs.gg/applications" target="_blank" rel="noopener noreferrer"><strong>CC Badge Application</strong><small>Apply for the badge</small></a>
+      <a href="https://docs.google.com/forms/d/1pHn7n-R-D0QQ95HZvayUtTC_Jr_EYNWbT5nhWixm-rw/viewform" target="_blank" rel="noopener noreferrer"><strong>CC Role Application</strong><small>Apply for the role</small></a>
+      <a href="https://helpdesk.vrfs.gg" target="_blank" rel="noopener noreferrer"><strong>Help Desk</strong><small>Get support from VRFS</small></a>
+    </nav>
+  </dialog>
 
   <footer class="hub-footer">
     <div class="hub-shell hub-footer__inner">
