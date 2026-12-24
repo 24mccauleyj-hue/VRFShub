@@ -180,6 +180,18 @@ function client() {
 .kk-bonus{text-align:center;color:#c99bff;font-weight:600}
 .kk-plain{background:none!important;color:#fff!important}
 .kk-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(217,185,122,.25)}
+.kk-count{margin-left:10px;padding:3px 10px;border-radius:999px;background:#d9b97a;color:#10261c;font:700 12px Inter,sans-serif;vertical-align:middle}
+.kk-req{margin-top:12px;padding:16px;border:1px solid rgba(255,255,255,.14);border-left:4px solid #d9b97a;border-radius:14px;background:rgba(255,255,255,.05);font:400 14px Inter,sans-serif}
+.kk-sent{border-left-color:#3ddc84}.kk-refused{border-left-color:#ff7b7b}
+.kk-req-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.kk-tag{padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.1);font-size:12px;font-weight:700;white-space:nowrap}
+.kk-sent .kk-tag{color:#3ddc84}.kk-refused .kk-tag{color:#ff9b9b}
+.kk-req dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:12px 0 0}
+.kk-req dt{opacity:.6}.kk-req dd{margin:0;font-weight:600;overflow-wrap:anywhere;user-select:all}
+.kk-actions{display:flex;gap:8px;margin-top:14px}
+.kk-actions button{flex:1;padding:10px;border-radius:9px;font:700 13px Inter,sans-serif;cursor:pointer}
+.kk-yes{border:0;background:#3ddc84;color:#082014}
+.kk-no{border:1px solid #ff7b7b;background:transparent;color:#ff9b9b}
 .kk-btn{display:inline-block;padding:8px 14px;margin:12px 8px 0 0;border:1px solid #d9b97a;border-radius:6px;background:#d9b97a;color:#10261c;font:700 13px Inter,sans-serif;cursor:pointer;text-decoration:none}`;
   document.head.append(style);
 
@@ -287,20 +299,32 @@ function client() {
     async function load() {
       const res = await get('/api/rewards/claims');
       if (!res.ok) return;
-      card.replaceChildren(make('h2', '', 'Reward claims'));
-      if (!res.claims.length) card.append(make('p', 'dash-muted', 'No claims yet.'));
-      for (const c of res.claims) {
-        const row = make('div', 'kk-row');
-        row.append(make('span', '', c.reward + ' | site: ' + c.username + ' (ID ' + c.uid + ') | Discord: ' + c.discord + ' | ' + new Date(c.time).toLocaleString('en-GB')));
+      const waiting = res.claims.filter((c) => c.status === 'waiting').length;
+      const title = make('h2', '', 'Reward requests');
+      title.append(make('span', 'kk-count', waiting + ' waiting'));
+      card.replaceChildren(title);
+      if (!res.claims.length) card.append(make('p', 'dash-muted', 'No requests yet.'));
+      // Waiting requests go to the top
+      const sorted = [...res.claims].sort((x, y) => (y.status === 'waiting') - (x.status === 'waiting'));
+      for (const c of sorted) {
+        const row = make('article', 'kk-req kk-' + c.status);
+        const top = make('div', 'kk-req-top');
+        top.append(make('strong', '', c.reward), make('span', 'kk-tag', { waiting: 'Waiting', sent: 'Sent', refused: 'Refunded' }[c.status]));
+        const info = make('dl');
+        for (const [label, value] of [['Player', c.username], ['ID', c.uid], ['Discord', c.discord], ['Cost', c.cost + ' Auras'], ['Asked', new Date(c.time).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })]]) {
+          info.append(make('dt', '', label), make('dd', '', String(value)));
+        }
+        row.append(top, info);
         if (c.status === 'waiting') {
-          const actions = make('span');
+          const actions = make('div', 'kk-actions');
           for (const [label, sent] of [['Yes, sent', true], ['No, refund', false]]) {
-            const button = make('button', 'kk-btn', label);
-            button.onclick = async () => { await post('/api/rewards/decide', { claimId: c.claimId, sent }); load(); };
+            const button = make('button', sent ? 'kk-yes' : 'kk-no', label);
+            button.type = 'button';
+            button.onclick = async () => { button.disabled = true; await post('/api/rewards/decide', { claimId: c.claimId, sent }); load(); };
             actions.append(button);
           }
           row.append(actions);
-        } else row.append(make('b', '', c.status === 'sent' ? 'Sent' : 'Refunded'));
+        }
         card.append(row);
       }
     }
