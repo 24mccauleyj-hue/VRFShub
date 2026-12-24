@@ -289,42 +289,108 @@ function client() {
 /* ---------- Shop page ---------- */
 
 function shop() {
-  const list = document.getElementById('list');
-  const note = document.getElementById('note');
+  const $ = (id) => document.getElementById(id);
+  const make = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+  const art = { badge: 'BADGE', sc: '50 SC', card: '£25' };
+  let chosen;
+
   async function load() {
     const data = await (await fetch('/api/rewards/state')).json();
-    if (!data.ok) { note.textContent = 'Log in to see your Auras and redeem rewards.'; return; }
-    document.getElementById('balance').textContent = data.balance + ' Auras';
-    note.textContent = data.vrfs ? '' : 'You need to be logged in with VRFS to redeem.';
-    list.replaceChildren(...data.rewards.map((item) => {
-      const card = document.createElement('section');
-      const title = document.createElement('h2');
-      title.textContent = item.name;
-      const info = document.createElement('p');
-      info.textContent = item.cost + ' Auras · ' + item.left + ' left';
-      const button = document.createElement('button');
-      button.textContent = item.left ? 'Claim' : 'Sold out';
-      button.disabled = !item.left || data.balance < item.cost || !data.vrfs;
-      button.onclick = async () => {
-        const discord = prompt('Your Discord username (so we can send it):');
-        if (!discord) return;
-        button.disabled = true;
-        const res = await (await fetch('/api/rewards/claim', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: item.id, discord: discord.trim().replace(/^@/, '') }),
-        })).json();
-        alert(res.ok ? 'Claimed. We will send it on Discord.' : res.error);
-        load();
+    if (!data.ok) { $('note').textContent = 'Log in to see your Auras and redeem rewards.'; $('login').hidden = false; return; }
+    $('balance').textContent = data.balance.toLocaleString('en-GB');
+    $('note').textContent = data.vrfs ? '' : 'Log in with your VRFS account to redeem.';
+    $('list').replaceChildren(...data.rewards.map((item) => {
+      const card = make('article', 'card ' + item.id);
+      const need = Math.max(0, item.cost - data.balance);
+      const bar = make('div', 'bar');
+      const fill = make('i');
+      fill.style.width = Math.min(100, data.balance / item.cost * 100) + '%';
+      bar.append(fill);
+      const price = make('p', 'price');
+      const gem = make('img');
+      gem.src = '/coin.png';
+      gem.alt = 'Auras';
+      price.append(gem, item.cost.toLocaleString('en-GB'));
+      const button = make('button', '', !item.left ? 'Sold out' : need ? need + ' more needed' : !data.vrfs ? 'VRFS login needed' : 'Claim now');
+      button.disabled = !item.left || need > 0 || !data.vrfs;
+      button.onclick = () => {
+        chosen = item;
+        $('what').textContent = item.name + ' for ' + item.cost + ' Auras';
+        $('error').textContent = '';
+        $('claim').showModal();
       };
-      card.append(title, info, button);
+      card.append(make('span', 'stock', item.left + ' left'), make('div', 'art', art[item.id]), make('h2', '', item.name), price, bar, button);
       return card;
     }));
   }
+
+  $('form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    $('send').disabled = true;
+    const discord = $('discord').value.trim().replace(/^@/, '');
+    const res = await (await fetch('/api/rewards/claim', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: chosen.id, discord }),
+    })).json();
+    $('send').disabled = false;
+    if (!res.ok) { $('error').textContent = res.error; return; }
+    $('claim').close();
+    $('note').textContent = 'Claimed. We will send it to you on Discord.';
+    await load();
+    $('note').textContent = 'Claimed. We will send it to you on Discord.';
+  });
+  $('cancel').onclick = () => $('claim').close();
   load();
+  setInterval(load, 30000);
 }
 
+const CSS = `
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(60% 50% at 50% 0,#3b1274 0,transparent 70%),radial-gradient(40% 40% at 90% 90%,#2a0d55 0,transparent 70%),#0a0612;background-attachment:fixed;color:#fff;font:400 15px Inter,system-ui,sans-serif}
+main{width:min(1040px,100% - 32px);margin:0 auto;padding:28px 0 64px}
+a{color:#c99bff;text-decoration:none;font-weight:700}
+[hidden]{display:none!important}
+.hero{text-align:center;padding:24px 0 36px}
+.gem{width:120px;filter:drop-shadow(0 0 40px #9b4dff);animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-12px)}}
+h1{margin:12px 0 0;font:800 clamp(3rem,10vw,5.5rem)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;background:linear-gradient(90deg,#fff,#c99bff,#e055ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wallet{display:inline-block;margin-top:18px;padding:14px 36px;border:1px solid #7b2ff7;border-radius:999px;background:rgba(123,47,247,.18);box-shadow:0 0 40px rgba(123,47,247,.35)}
+.wallet b{font-size:34px;margin-right:8px}
+#note{min-height:20px;color:#d8c2ff;font-weight:600}
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.card{position:relative;display:flex;flex-direction:column;padding:22px;border:1px solid rgba(160,90,255,.35);border-radius:20px;background:linear-gradient(180deg,rgba(123,47,247,.18),rgba(20,10,38,.9));transition:transform .25s,box-shadow .25s,border-color .25s}
+.card:hover{transform:translateY(-8px);border-color:#c06bff;box-shadow:0 24px 60px rgba(123,47,247,.4)}
+.art{display:grid;place-items:center;height:150px;margin:28px 0 18px;border-radius:14px;background:linear-gradient(135deg,#7b2ff7,#e055ff);font:800 3.2rem "Barlow Condensed",sans-serif;letter-spacing:.04em;text-shadow:0 4px 20px rgba(0,0,0,.4)}
+.card.card .art{background:linear-gradient(135deg,#3a0ca3,#b5179e)}
+.stock{position:absolute;top:16px;right:18px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.1);font-size:12px;font-weight:700}
+h2{margin:0;font-size:19px;min-height:48px}
+.price{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:26px;font-weight:800}
+.price img{width:28px}
+.bar{height:9px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#7b2ff7,#e055ff)}
+button{width:100%;margin-top:16px;padding:13px;border:0;border-radius:12px;background:linear-gradient(90deg,#7b2ff7,#d24bff);color:#fff;font:700 14px Inter,sans-serif;cursor:pointer}
+button:disabled{background:rgba(255,255,255,.09);color:#a995c9;cursor:default}
+.earn{margin-top:36px;padding:22px;border:1px dashed rgba(160,90,255,.45);border-radius:16px;text-align:center;color:#d8c2ff}
+dialog{width:min(400px,calc(100% - 32px));padding:24px;border:1px solid #7b2ff7;border-radius:18px;background:#140a26;color:#fff}
+dialog::backdrop{background:rgba(5,2,12,.8)}
+dialog h2{min-height:0}
+input{width:100%;padding:13px;border:1px solid #7b2ff7;border-radius:10px;background:#0a0612;color:#fff;font:inherit}
+#cancel{background:none;margin-top:6px}
+#error{color:#ff8fa3}
+@media(prefers-reduced-motion:reduce){.gem{animation:none}}`;
+
 const page = () => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rewards · VRFS Hub</title>
-<style>body{margin:0;background:#0a1a13;color:#f4e6c4;font:400 15px Inter,system-ui,sans-serif}main{width:min(900px,100% - 32px);margin:0 auto;padding:40px 0}a{color:#d9b97a}h1{font-size:48px;margin:20px 0 4px}#balance{font-size:22px;color:#d9b97a}#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:24px}section{padding:22px;border:1px solid rgba(217,185,122,.35);border-radius:12px;background:#10261c}h2{font-size:19px;margin:0}button{padding:10px 20px;border:0;border-radius:6px;background:#d9b97a;color:#10261c;font-weight:700;cursor:pointer}button:disabled{opacity:.45;cursor:default}</style>
-<script src="/xmas.js" defer></script></head><body><main><a href="/">← Back to VRFS Hub</a><h1>Rewards</h1><div id="balance"></div><p id="note"></p><div id="list"></div></main><script>(${shop})();</script></body></html>`;
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"><style>${CSS}</style></head>
+<body><main><a href="/">← Back to VRFS Hub</a>
+<header class="hero"><img class="gem" src="/coin.png" alt=""><h1>Aura Shop</h1><div class="wallet"><b id="balance">0</b>Auras</div><p id="note"></p><a id="login" href="/login" hidden>Log in</a></header>
+<div id="list"></div>
+<p class="earn">Earn Auras with 3 new quests every day. Finish all three for a bonus. <a href="/">Go to quests</a></p></main>
+<dialog id="claim"><form id="form"><h2>Claim reward</h2><p id="what"></p><input id="discord" placeholder="Your Discord username" required maxlength="37" autocomplete="off"><p id="error"></p><button id="send">Confirm claim</button><button type="button" id="cancel">Cancel</button></form></dialog>
+<script>(${shop})();</script></body></html>`;
 
 /* ---------- Routes ---------- */
 
