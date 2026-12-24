@@ -450,6 +450,17 @@ module.exports = async function handleRewards(request, response, url) {
     return true;
   }
   if (key === 'GET /rewards') return send(response, 200, 'text/html; charset=utf-8', page()), true;
+  if (key === 'GET /assets/img/badges/badgequest.png') {
+    // Find the picture even if the capitals differ, or it was saved as badgequest.png.png
+    for (const folder of ['assets/img/badges', 'assets/img', '.']) {
+      const dir = path.join(__dirname, folder);
+      if (!fs.existsSync(dir)) continue;
+      const file = fs.readdirSync(dir).find((name) => /^badge[ _-]?quest(\.png)+$/i.test(name));
+      if (file) return send(response, 200, 'image/png', fs.readFileSync(path.join(dir, file))), true;
+    }
+    console.error('badgequest.png was not found. Is it pushed to GitHub?');
+    return send(response, 404, 'text/plain', 'Not found'), true;
+  }
   if (key === 'GET /coin.png') return send(response, 200, 'image/png', fs.readFileSync(path.join(__dirname, 'coins.png'))), true;
   if (!route.startsWith('/api/rewards/')) return false;
 
