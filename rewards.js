@@ -238,14 +238,57 @@ function client() {
     return true;
   }
 
+  // Owner only: give or take Auras by player ID
+  function aurasPanel(app) {
+    const card = make('section', 'dash-panel');
+    const form = make('form');
+    const field = (label, id) => {
+      const text = make('label', '', label);
+      text.htmlFor = id;
+      const input = make('input');
+      input.id = id;
+      input.type = 'text';
+      input.inputMode = 'numeric';
+      input.autocomplete = 'off';
+      form.append(text, input);
+      return input;
+    };
+    const uid = field('Player ID', 'aura-id');
+    const amount = field('Amount of Auras', 'aura-amount');
+    const note = make('p', 'dash-muted');
+    note.setAttribute('role', 'status');
+    for (const [label, sign] of [['Give Auras', 1], ['Remove Auras', -1]]) {
+      const button = make('button', 'dash-button', label);
+      button.type = 'button';
+      button.style.marginRight = '8px';
+      button.onclick = async () => {
+        const id = uid.value.trim();
+        const number = Number(amount.value.trim());
+        if (!/^\d{1,20}$/.test(id) || !Number.isInteger(number) || number < 1 || number > 100000) {
+          note.textContent = 'Type a player ID and a whole number from 1 to 100,000.';
+          return;
+        }
+        button.disabled = true;
+        const res = await post('/api/rewards/auras', { uid: id, amount: sign * number });
+        button.disabled = false;
+        note.textContent = res.ok ? 'Done. Player ' + id + ' now has ' + res.balance + ' Auras.' : res.error;
+        if (res.ok) amount.value = '';
+      };
+      form.append(button);
+    }
+    form.onsubmit = (event) => event.preventDefault();
+    card.append(make('h2', '', 'Auras'), form, note);
+    app.append(card);
+  }
+
   async function claimsPanel(app) {
-    const card = make('section', 'owner-card');
+    const card = make('section', 'dash-panel');
     app.append(card);
     async function load() {
       const res = await get('/api/rewards/claims');
       if (!res.ok) return;
-      card.replaceChildren(make('h2', 'owner-h2', 'Reward claims'));
-      if (!res.claims.length) card.append(make('p', 'owner-muted', 'No claims yet.'));
+      card.replaceChildren(make('h2', '', 'Reward claims'));
+      if (!res.claims.length) card.append(make('p', 'dash-muted', 'No claims yet.'));
       for (const c of res.claims) {
         const row = make('div', 'kk-row');
         row.append(make('span', '', c.reward + ' | site: ' + c.username + ' (ID ' + c.uid + ') | Discord: ' + c.discord + ' | ' + new Date(c.time).toLocaleString('en-GB')));
@@ -268,7 +311,10 @@ function client() {
 
   (async () => {
     const app = document.getElementById('owner-app');
-    if (app) claimsPanel(app);
+    if (app) {
+      aurasPanel(app);
+      claimsPanel(app);
+    }
     if (!(await refresh())) return;
     document.body.append(box);
     const header = document.querySelector('.hub-header__end');
@@ -479,6 +525,19 @@ module.exports = async function handleRewards(request, response, url) {
         await decide(String(data.claimId), data.sent === true);
       }
       return json(response, 200, { ok: true, claims: await claims() }), true;
+    }
+
+    if (key === 'POST /api/rewards/auras') {
+      if ((await local('/api/owner/check', request)).owner !== true) return json(response, 403, { ok: false, error: 'Owners only.' }), true;
+      const data = await body(request);
+      const uid = String(data.uid || '');
+      const amount = Number(data.amount);
+      if (!/^\d{1,20}$/.test(uid) || !Number.isInteger(amount) || !amount || Math.abs(amount) > 100000) {
+        return json(response, 400, { ok: false, error: 'Check the player ID and amount.' }), true;
+      }
+      let balance = Number(await r('HINCRBY', 'vrfs:coins', uid, amount));
+      if (balance < 0) balance = Number(await r('HINCRBY', 'vrfs:coins', uid, -balance)); // never below zero
+      return json(response, 200, { ok: true, balance }), true;
     }
 
     const user = await getUser(request);
