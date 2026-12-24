@@ -125,6 +125,12 @@ async function decide(claimId, sent) {
     await r('HINCRBY', 'vrfs:sold', item.id, -1);
     if (item.id === 'badge') await r('HDEL', 'vrfs:badgeclaims', item.uid);
   }
+  // Pressing Yes on a badge claim puts the badge on their account
+  if (sent && item.id === 'badge') {
+    const saved = await r('HGET', 'vrfs:badges', item.uid);
+    const list = saved ? JSON.parse(saved) : [];
+    if (!list.includes('quest')) await r('HSET', 'vrfs:badges', item.uid, JSON.stringify([...list, 'quest']));
+  }
   item.status = sent ? 'sent' : 'refused';
   await r('HSET', 'vrfs:claims', claimId, JSON.stringify(item));
 }
@@ -324,7 +330,15 @@ function shop() {
         $('error').textContent = '';
         $('claim').showModal();
       };
-      card.append(make('span', 'stock', item.left + ' left'), make('div', 'art', art[item.id]), make('h2', '', item.name), price, bar, button);
+      const picture = make('div', 'art', art[item.id]);
+      if (item.id === 'badge') {
+        const img = make('img');
+        img.src = '/assets/img/badges/badgequest.png';
+        img.alt = 'Quest badge';
+        img.style.cssText = 'width:120px;height:120px;object-fit:contain';
+        picture.replaceChildren(img);
+      }
+      card.append(make('span', 'stock', item.left + ' left'), picture, make('h2', '', item.name), price, bar, button);
       return card;
     }));
   }
@@ -339,7 +353,6 @@ function shop() {
     $('send').disabled = false;
     if (!res.ok) { $('error').textContent = res.error; return; }
     $('claim').close();
-    $('note').textContent = 'Claimed. We will send it to you on Discord.';
     await load();
     $('note').textContent = 'Claimed. We will send it to you on Discord.';
   });
