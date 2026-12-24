@@ -139,6 +139,19 @@ async function claims() {
   return ((await r('HVALS', 'vrfs:claims')) || []).map((raw) => JSON.parse(raw)).sort((a, b) => b.time - a.time);
 }
 
+// Turn a username into the ID their Auras are saved under
+async function findIds(name) {
+  const wanted = name.toLowerCase();
+  const ids = new Set();
+  for (const raw of (await r('HVALS', 'vrfs:users')) || []) {
+    const user = JSON.parse(raw);
+    if (String(user.username).toLowerCase() === wanted) ids.add(String(user.id));
+  }
+  const vrfsId = await r('HGET', 'vrfs:names', wanted);
+  if (vrfsId) ids.add(String(vrfsId));
+  return [...ids];
+}
+
 /* ---------- Browser code (added to the end of xmas.js) ---------- */
 
 function client() {
@@ -260,13 +273,13 @@ function client() {
       const input = make('input');
       input.id = id;
       input.type = 'text';
-      input.inputMode = 'numeric';
       input.autocomplete = 'off';
       form.append(text, input);
       return input;
     };
-    const uid = field('Player ID', 'aura-id');
+    const uid = field('Username or player ID', 'aura-id');
     const amount = field('Amount of Auras', 'aura-amount');
+    amount.inputMode = 'numeric';
     const note = make('p', 'dash-muted');
     note.setAttribute('role', 'status');
     for (const [label, sign] of [['Give Auras', 1], ['Remove Auras', -1]]) {
@@ -276,14 +289,14 @@ function client() {
       button.onclick = async () => {
         const id = uid.value.trim();
         const number = Number(amount.value.trim());
-        if (!/^\d{1,20}$/.test(id) || !Number.isInteger(number) || number < 1 || number > 100000) {
-          note.textContent = 'Type a player ID and a whole number from 1 to 100,000.';
+        if (!id || !Number.isInteger(number) || number < 1 || number > 100000) {
+          note.textContent = 'Type a username or ID and a whole number from 1 to 100,000.';
           return;
         }
         button.disabled = true;
-        const res = await post('/api/rewards/auras', { uid: id, amount: sign * number });
+        const res = await post('/api/rewards/auras', { who: id, amount: sign * number });
         button.disabled = false;
-        note.textContent = res.ok ? 'Done. Player ' + id + ' now has ' + res.balance + ' Auras.' : res.error;
+        note.textContent = res.ok ? 'Done. ' + id + ' now has ' + res.balance + ' Auras.' : res.error;
         if (res.ok) amount.value = '';
       };
       form.append(button);
@@ -554,11 +567,15 @@ module.exports = async function handleRewards(request, response, url) {
     if (key === 'POST /api/rewards/auras') {
       if ((await local('/api/owner/check', request)).owner !== true) return json(response, 403, { ok: false, error: 'Owners only.' }), true;
       const data = await body(request);
-      const uid = String(data.uid || '');
+      const who = String(data.who || '').trim();
       const amount = Number(data.amount);
-      if (!/^\d{1,20}$/.test(uid) || !Number.isInteger(amount) || !amount || Math.abs(amount) > 100000) {
-        return json(response, 400, { ok: false, error: 'Check the player ID and amount.' }), true;
+      if (!who || who.length > 64 || !Number.isInteger(amount) || !amount || Math.abs(amount) > 100000) {
+        return json(response, 400, { ok: false, error: 'Check the name or ID and the amount.' }), true;
       }
+      const ids = /^\d{1,20}$/.test(who) ? [who] : await findIds(who);
+      if (!ids.length) return json(response, 404, { ok: false, error: 'No one on the site has that username. Try their player ID.' }), true;
+      if (ids.length > 1) return json(response, 409, { ok: false, error: 'More than one person has that name. Use an ID: ' + ids.join(' or ') }), true;
+      const uid = ids[0];
       let balance = Number(await r('HINCRBY', 'vrfs:coins', uid, amount));
       if (balance < 0) balance = Number(await r('HINCRBY', 'vrfs:coins', uid, -balance)); // never below zero
       return json(response, 200, { ok: true, balance }), true;
