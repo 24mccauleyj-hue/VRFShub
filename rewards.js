@@ -16,26 +16,33 @@ const REWARDS = {
   card: { name: '£25 Meta gift card', cost: 1000, stock: 1 },
 };
 
+// type = what gets counted, goal = how many
 const QUESTS = {
-  time: 'Spend 3 minutes on the website',
-  lookup: 'Look up a player',
-  pfp: 'Download a profile picture',
-  locker: 'Visit the locker checker',
-  check: 'Check if a player owns an item',
-  chat: 'Send a message in live chat',
+  time3: { text: 'Spend 3 minutes on the website', type: 'seconds', goal: 180, link: '/' },
+  time6: { text: 'Spend 6 minutes on the website', type: 'seconds', goal: 360, link: '/' },
+  lookup: { text: 'Look up a player', type: 'lookups', goal: 1, link: '/lookup' },
+  lookup3: { text: 'Look up 3 different players', type: 'lookups', goal: 3, link: '/lookup' },
+  pfp: { text: 'Download a profile picture', type: 'pfp', goal: 1, link: '/lookup' },
+  locker: { text: 'Visit the locker checker', type: 'locker', goal: 1, link: '/locker' },
+  check: { text: 'Check if a player owns an item', type: 'check', goal: 1, link: '/locker' },
+  chat: { text: 'Send a message in live chat', type: 'chat', goal: 1, link: '/chat' },
 };
+const BONUS = 50; // for finishing all three
 
 const r = (...args) => redis.command(...args);
 const today = () => new Date().toISOString().slice(0, 10);
 const dayKey = (uid) => `vrfs:quests:${today()}:${uid}`;
 
-// 3 quests per person per day, each worth 20 to 70
+// 3 different quests per person per day, each worth 20, 30, 40, 50, 60 or 70
 function questsFor(uid) {
   const roll = (text) => crypto.createHash('sha256').update(`${today()}|${uid}|${text}`).digest().readUInt32BE(0);
-  return Object.keys(QUESTS)
-    .sort((a, b) => roll(a) - roll(b))
-    .slice(0, 3)
-    .map((id) => ({ id, text: QUESTS[id], reward: 20 + (roll(`pay${id}`) % 51) }));
+  const picked = [];
+  for (const id of Object.keys(QUESTS).sort((a, b) => roll(a) - roll(b))) {
+    if (picked.some((q) => q.type === QUESTS[id].type)) continue;
+    picked.push({ id, ...QUESTS[id], reward: 20 + 10 * (roll(`pay${id}`) % 6) });
+    if (picked.length === 3) break;
+  }
+  return picked;
 }
 
 async function local(route, request) {
@@ -44,17 +51,28 @@ async function local(route, request) {
 }
 const getUser = async (request) => (await local('/api/session', request)).user || null;
 
-async function complete(uid, id) {
-  const quest = questsFor(uid).find((q) => q.id === id);
-  if (!quest) return;
-  if (Number(await r('HSETNX', dayKey(uid), id, '1')) !== 1) return; // already paid today
-  await r('EXPIRE', dayKey(uid), 172800);
-  await r('HINCRBY', 'vrfs:coins', uid, quest.reward);
+// Record something a person did, then pay any quest it finishes
+async function progress(uid, type, amount, item) {
+  const day = dayKey(uid);
+  if (item && Number(await r('HSETNX', day, `seen:${item}`, '1')) !== 1) return; // same player twice
+  const total = Number(await r('HINCRBY', day, type, amount));
+  await r('EXPIRE', day, 172800);
+  const quests = questsFor(uid);
+  for (const q of quests) {
+    if (q.type !== type || total < q.goal) continue;
+    if (Number(await r('HSETNX', day, `paid:${q.id}`, '1')) === 1) await r('HINCRBY', 'vrfs:coins', uid, q.reward);
+  }
+  for (const q of quests) if (!(await r('HGET', day, `paid:${q.id}`))) return;
+  if (Number(await r('HSETNX', day, 'bonus', '1')) === 1) await r('HINCRBY', 'vrfs:coins', uid, BONUS);
 }
 
 async function state(user) {
+  const day = dayKey(user.uid);
   const quests = [];
-  for (const q of questsFor(user.uid)) quests.push({ ...q, done: Boolean(await r('HGET', dayKey(user.uid), q.id)) });
+  for (const q of questsFor(user.uid)) {
+    const have = Math.min(q.goal, Number(await r('HGET', day, q.type)) || 0);
+    quests.push({ ...q, have, done: Boolean(await r('HGET', day, `paid:${q.id}`)) });
+  }
   const rewards = [];
   for (const [id, item] of Object.entries(REWARDS)) {
     const sold = Number(await r('HGET', 'vrfs:sold', id)) || 0;
@@ -65,6 +83,7 @@ async function state(user) {
     balance: Number(await r('HGET', 'vrfs:coins', user.uid)) || 0,
     vrfs: user.vrfs === true,
     quests,
+    bonus: BONUS,
     rewards,
   };
 }
@@ -133,11 +152,27 @@ function client() {
 
   const style = make('style');
   style.textContent = `
-.kk-pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border:1px solid #d9b97a;border-radius:999px;background:#10261c;color:#f4e6c4;font:700 14px Inter,sans-serif;cursor:pointer}
+.kk-pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border:1px solid #7b2ff7;border-radius:999px;background:#1b0b33;color:#fff;font:700 14px Inter,sans-serif;cursor:pointer}
 .kk-pill img{width:24px;height:24px}
 .kk-float{position:fixed;top:10px;right:10px;z-index:90}
-.kk-box{width:min(420px,calc(100% - 24px));padding:22px;border:1px solid #d9b97a;border-radius:12px;background:#10261c;color:#f4e6c4;font:400 14px Inter,sans-serif}
-.kk-box::backdrop{background:rgba(0,0,0,.7)}
+.kk-box{width:min(440px,calc(100% - 24px));padding:24px;border:1px solid #7b2ff7;border-radius:16px;background:linear-gradient(180deg,#1b0b33,#0d0a17);color:#fff;font:400 14px Inter,sans-serif;box-shadow:0 30px 80px rgba(123,47,247,.35)}
+.kk-box::backdrop{background:rgba(5,2,12,.8)}
+.kk-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.kk-head img{width:44px;height:44px}
+.kk-head h2{margin:0;font-size:22px}
+.kk-box small{color:#b9a8d6}
+.kk-total{margin-left:auto;font-size:24px;color:#c99bff}
+.kk-quest{display:block;margin-bottom:10px;padding:14px;border:1px solid rgba(160,90,255,.3);border-radius:12px;background:rgba(160,90,255,.08);color:#fff;text-decoration:none;transition:transform .2s,border-color .2s}
+.kk-quest:hover{transform:translateY(-2px);border-color:#b46bff}
+.kk-done{border-color:#3ddc84;background:rgba(61,220,132,.08)}
+.kk-line{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.kk-line b{color:#c99bff;white-space:nowrap}
+.kk-done .kk-line b{color:#3ddc84}
+.kk-bar{height:8px;margin:10px 0 6px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
+.kk-bar i{display:block;height:100%;background:linear-gradient(90deg,#7b2ff7,#e055ff);transition:width .5s}
+.kk-done .kk-bar i{background:#3ddc84}
+.kk-bonus{text-align:center;color:#c99bff;font-weight:600}
+.kk-plain{background:none!important;color:#fff!important}
 .kk-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(217,185,122,.25)}
 .kk-btn{display:inline-block;padding:8px 14px;margin:12px 8px 0 0;border:1px solid #d9b97a;border-radius:6px;background:#d9b97a;color:#10261c;font:700 13px Inter,sans-serif;cursor:pointer;text-decoration:none}`;
   document.head.append(style);
@@ -152,16 +187,39 @@ function client() {
   let data;
 
   function draw() {
-    amount.textContent = data.balance;
-    box.replaceChildren(make('h2', '', 'Daily quests'));
+    amount.textContent = data.balance.toLocaleString('en-GB');
+    const left = 86400000 - (Date.now() % 86400000);
+    const done = data.quests.filter((q) => q.done).length;
+
+    const head = make('div', 'kk-head');
+    const gem = make('img');
+    gem.src = '/coin.png';
+    gem.alt = '';
+    const title = make('div');
+    title.append(make('h2', '', 'Daily quests'), make('small', '', 'New in ' + Math.floor(left / 3600000) + 'h ' + Math.floor(left / 60000 % 60) + 'm'));
+    head.append(gem, title, make('b', 'kk-total', data.balance.toLocaleString('en-GB')));
+    box.replaceChildren(head);
+
     for (const q of data.quests) {
-      const row = make('div', 'kk-row');
-      row.append(make('span', '', q.text), make('b', '', q.done ? 'Done' : '+' + q.reward));
-      box.append(row);
+      const card = make('a', 'kk-quest' + (q.done ? ' kk-done' : ''));
+      card.href = q.link;
+      const top = make('div', 'kk-line');
+      top.append(make('span', '', q.text), make('b', '', q.done ? 'Complete' : '+' + q.reward));
+      const bar = make('div', 'kk-bar');
+      const fill = make('i');
+      fill.style.width = (q.done ? 100 : q.have / q.goal * 100) + '%';
+      bar.append(fill);
+      const count = q.type === 'seconds'
+        ? Math.floor(q.have / 60) + ' of ' + q.goal / 60 + ' minutes'
+        : q.have + ' of ' + q.goal;
+      card.append(top, bar, make('small', '', q.done ? 'Auras added' : count));
+      box.append(card);
     }
+
+    box.append(make('p', 'kk-bonus', done === 3 ? 'All done. +' + data.bonus + ' bonus added.' : done + ' of 3 done. Finish all three for +' + data.bonus + ' bonus.'));
     const shop = make('a', 'kk-btn', 'Redeem rewards');
     shop.href = '/rewards';
-    const close = make('button', 'kk-btn', 'Close');
+    const close = make('button', 'kk-btn kk-plain', 'Close');
     close.onclick = () => box.close();
     box.append(shop, close);
   }
@@ -287,7 +345,7 @@ async function body(request) {
 
 // Things the server can see people doing
 const WATCH = {
-  'GET /api/lookup': 'lookup',
+  'GET /api/lookup': 'lookups',
   'GET /api/avatar': 'pfp',
   'GET /locker': 'locker',
   'GET /locker.html': 'locker',
@@ -301,7 +359,8 @@ module.exports = async function handleRewards(request, response, url) {
 
   if (WATCH[key] && request.headers.cookie) {
     // Count it, then let server.js carry on as normal
-    getUser(request).then((user) => user && complete(user.uid, WATCH[key])).catch((e) => console.error('Quest:', e.message));
+    const player = WATCH[key] === 'lookups' ? url.searchParams.get('uid') : null;
+    getUser(request).then((user) => user && progress(user.uid, WATCH[key], 1, player)).catch((e) => console.error('Quest:', e.message));
     return false;
   }
 
@@ -338,9 +397,7 @@ module.exports = async function handleRewards(request, response, url) {
     if (key === 'POST /api/rewards/ping') {
       // Count 30 seconds at most once every 25 seconds
       if (await r('SET', `vrfs:ping:${user.uid}`, '1', 'EX', 25, 'NX')) {
-        const seconds = Number(await r('HINCRBY', dayKey(user.uid), 'seconds', 30));
-        await r('EXPIRE', dayKey(user.uid), 172800);
-        if (seconds >= 180) await complete(user.uid, 'time');
+        await progress(user.uid, 'seconds', 30);
       }
     } else if (key === 'POST /api/rewards/claim') {
       const data = await body(request);
