@@ -22,7 +22,8 @@
   const BADGES = {
     dev:      { label: "Developer",        tip: "This user is a developer",   src: BADGE_DIR + "dev.png" },
     verified: { label: "Verified", tip: "This user is verified",      src: BADGE_DIR + "verified.png" },
-    beta:     { label: "Beta tester",      tip: "This user is a beta tester", src: BADGE_DIR + "beta.png" }
+    beta:     { label: "Beta tester",      tip: "This user is a beta tester", src: BADGE_DIR + "beta.png" },
+    quest:    { label: "Quest", tip: "This user completed the quests", src: BADGE_DIR + "badgequest.png" }
   };
 
   /* ---------- Styles (injected, so every page gets them) ---------- */

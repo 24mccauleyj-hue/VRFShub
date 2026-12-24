@@ -21,7 +21,7 @@ const BADGES_KEY = 'vrfs:badges';
 const MIGRATED_KEY = 'vrfs:badges:migrated';
 const SESSION_PREFIX = 'vrfs:owner-session:';
 
-const ALLOWED = ['dev', 'verified', 'beta'];
+const ALLOWED = ['dev', 'verified', 'beta', 'quest'];
 const UID_RE = /^\d{1,20}$/;
 
 const COOKIE = 'vrfs_owner';

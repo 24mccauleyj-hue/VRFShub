@@ -10,7 +10,8 @@
   const BADGES = {
     dev:      { label: "Developer", src: "assets/img/badges/dev.png" },
     verified: { label: "Verified",  src: "assets/img/badges/verified.png" },
-    beta:     { label: "Beta",      src: "assets/img/badges/beta.png" }
+    beta:     { label: "Beta",      src: "assets/img/badges/beta.png" },
+    quest:    { label: "Quest", src: "assets/img/badges/badgequest.png" }
   };
 
   const $ = (id) => document.getElementById(id);

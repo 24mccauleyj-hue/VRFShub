@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const BADGE_NAMES = { dev: 'Developer', verified: 'Verified', beta: 'Beta tester' };
+  const BADGE_NAMES = { dev: 'Developer', verified: 'Verified', beta: 'Beta tester', quest: 'Quest' };
 
   const list = document.getElementById('messages');
   const form = document.getElementById('form');
@@ -44,7 +44,7 @@
       if (!BADGE_NAMES[key]) continue;
       const image = document.createElement('img');
       image.className = 'msg__badge';
-      image.src = `/assets/img/badges/${key}.png`;
+      image.src = `/assets/img/badges/${key === 'quest' ? 'badgequest' : key}.png`;
       image.alt = BADGE_NAMES[key];
       image.title = BADGE_NAMES[key];
       image.width = 16;

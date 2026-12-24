@@ -56,6 +56,7 @@ const publicFiles = new Map([
   ["/assets/img/badges/dev.png", ["assets/img/badges/dev.png", "image/png"]],
   ["/assets/img/badges/verified.png", ["assets/img/badges/verified.png", "image/png"]],
   ["/assets/img/badges/beta.png", ["assets/img/badges/beta.png", "image/png"]],
+  ["/assets/img/badges/badgequest.png", ["assets/img/badges/badgequest.png", "image/png"]],
 ]);
 
 function sendJson(response, statusCode, data, extraHeaders = {}) {
