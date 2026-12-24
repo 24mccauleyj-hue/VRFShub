@@ -91,7 +91,6 @@ async function state(user) {
 async function claim(user, id, discord) {
   const item = REWARDS[id];
   if (!item) return 'Unknown reward.';
-  if (!user.vrfs) return 'Log in with your VRFS account to redeem.';
   if (!/^[A-Za-z0-9_.#]{2,37}$/.test(discord)) return 'Type your Discord username.';
   if (id === 'badge' && Number(await r('HSETNX', 'vrfs:badgeclaims', user.uid, '1')) !== 1) return 'You already claimed this one.';
 
@@ -392,7 +391,7 @@ function shop() {
     const data = await (await fetch('/api/rewards/state')).json();
     if (!data.ok) { $('note').textContent = 'Log in to see your Auras and redeem rewards.'; $('login').hidden = false; return; }
     $('balance').textContent = data.balance.toLocaleString('en-GB');
-    $('note').textContent = data.vrfs ? '' : 'Log in with your VRFS account to redeem.';
+    $('note').textContent = '';
     $('list').replaceChildren(...data.rewards.map((item) => {
       const card = make('article', 'card ' + item.id);
       const need = Math.max(0, item.cost - data.balance);
@@ -405,8 +404,8 @@ function shop() {
       gem.src = '/coin.png';
       gem.alt = 'Auras';
       price.append(gem, item.cost.toLocaleString('en-GB'));
-      const button = make('button', '', !item.left ? 'Sold out' : need ? need + ' more needed' : !data.vrfs ? 'VRFS login needed' : 'Claim now');
-      button.disabled = !item.left || need > 0 || !data.vrfs;
+      const button = make('button', '', !item.left ? 'Sold out' : need ? need + ' more needed' : 'Claim now');
+      button.disabled = !item.left || need > 0;
       button.onclick = () => {
         chosen = item;
         $('what').textContent = item.name + ' for ' + item.cost + ' Auras';
