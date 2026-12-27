@@ -53,6 +53,12 @@ const publicFiles = new Map([
   ["/password.js", ["password.js", JS]],
   ["/xmas.js", ["xmas.js", JS]],
   ["/data/items.json", ["data/items.json", "application/json; charset=utf-8"]],
+  ["/assets/img/players/7.webp", ["assets/img/players/7.webp", "image/webp"]],
+  ["/assets/img/players/7-s.webp", ["assets/img/players/7-s.webp", "image/webp"]],
+  ["/assets/img/players/10.webp", ["assets/img/players/10.webp", "image/webp"]],
+  ["/assets/img/players/10-s.webp", ["assets/img/players/10-s.webp", "image/webp"]],
+  ["/assets/img/players/9.webp", ["assets/img/players/9.webp", "image/webp"]],
+  ["/assets/img/players/9-s.webp", ["assets/img/players/9-s.webp", "image/webp"]],
   ["/assets/img/vrfs-logo.png", ["assets/img/vrfs-logo.png", "image/png"]],
   ["/assets/img/xmas-logo.png", ["assets/img/xmas-logo.png", "image/png"]],
   ["/assets/img/badges/dev.png", ["assets/img/badges/dev.png", "image/png"]],
@@ -1494,7 +1500,7 @@ const server = http.createServer(async (request, response) => {
 
       response.writeHead(200, {
         "Content-Type": contentType,
-        "Cache-Control": "no-cache",
+        "Cache-Control": contentType === "image/webp" ? "public, max-age=31536000" : "no-cache",
       });
 
       response.end(contentType === HTML
