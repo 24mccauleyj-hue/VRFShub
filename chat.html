@@ -1,39 +1,51 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e10600">
+  <meta name="description" content="Talk to other VRFS players in real time.">
   <title>Live Chat | VRFS Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/chat.css">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,100..125,400..900;1,100..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/look.css">
+  <script src="/hub.js" defer></script>
+  <script src="/account.js" defer></script>
+  <script src="/password.js" defer></script>
 </head>
 <body>
-  <div class="stadium" aria-hidden="true">
-    <div class="beam beam--left"></div>
-    <div class="beam beam--right"></div>
-  </div>
+  <header class="hub-header">
+    <a class="hub-brand" href="/" aria-label="VRFS Hub home">
+      <img src="/assets/img/vrfs-logo.png" alt="VRFS">
+      <span class="hub-brand__hub">Hub</span>
+    </a>
+    <nav class="hub-nav" aria-label="Main navigation">
+      <a href="/">Home</a>
+      <a href="/lookup">Player lookup</a>
+      <a href="/locker">Locker checker</a>
+      <a href="/chat" aria-current="page">Live chat</a>
+    </nav>
+    <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="false">
+      <svg class="sound-icon sound-icon--off" viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m17 9 5 6m0-6-5 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <svg class="sound-icon sound-icon--on" viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 9a5 5 0 0 1 0 6m2.5-8.5a8.5 8.5 0 0 1 0 11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <span id="sound-label">SOUND OFF</span>
+    </button>
+  </header>
 
-  <main class="page">
-    <header class="hero">
-      <a class="lookup-brand" href="/">
-        <img src="/assets/img/vrfs-logo.png" alt="VRFS">
-        <span>HUB</span>
-      </a>
-      <h1 class="logo"><span>Live Chat</span></h1>
-      <p class="tagline">Talk to other VRFS players in real time.</p>
-      <nav class="feature-nav" aria-label="Main">
-        <a class="feature-nav__link" href="/">Hub</a>
-        <a class="feature-nav__link" href="/lookup">Player lookup</a>
-        <a class="feature-nav__link" href="/locker">Locker checker</a>
-        <a class="feature-nav__link feature-nav__link--active" href="/chat" aria-current="page">Live chat</a>
-      </nav>
-    </header>
-
-    <section class="panel chat" aria-labelledby="chat-title">
+  <main>
+    <section class="top on-red" style="padding-block:clamp(28px,4vw,48px)">
+      <svg class="marks" viewBox="0 0 800 400" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <path pathLength="1" d="M800 40H520L420 360H800"/><path pathLength="1" d="M800 120H650L600 280H800"/><path pathLength="1" d="M494 124C400 130 356 260 452 262"/><path pathLength="1" d="M330 -20L190 420"/>
+    </svg>
+      <div class="wrap">
+        <h1>Live chat</h1>
+        <p>Talk to other VRFS players in real time.</p>
+      </div>
+    </section>
+    <section class="wrap chat" aria-labelledby="chat-title">
       <div class="chat__bar">
-        <h2 class="panel__title" id="chat-title">Chat room</h2>
+        <h2 id="chat-title">Chat room</h2>
         <span class="chat__online" id="online">Connecting…</span>
       </div>
 
@@ -52,7 +64,13 @@
     </section>
   </main>
 
-  <footer class="credit">VRFS Hub</footer>
+  <footer class="hub-footer">
+    <div class="wrap">
+      <a class="hub-brand" href="/" aria-label="VRFS Hub home"><img src="/assets/img/vrfs-logo.png" alt="VRFS"><span class="hub-brand__hub">Hub</span></a>
+      <p>Made - Hodgy - The website is VC (part)</p>
+      <p>Fan-made community project. Not affiliated with VRFS. <a href="#terms">Terms of Service</a></p>
+    </div>
+  </footer>
 
   <script src="/chat.js"></script>
 </body>

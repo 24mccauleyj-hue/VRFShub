@@ -3,34 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#090909">
-  <meta name="description" content="Log in to VRFS Hub with a username and password, or with your VRFS player ID.">
+  <meta name="theme-color" content="#e10600">
   <title>Log in · VRFS Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="hub.css">
-  <link rel="stylesheet" href="login.css">
-  <link rel="stylesheet" href="login-extra.css">
-  <script src="hub.js" defer></script>
-  <script src="account.js" defer></script>
-  <script src="badges.js" defer></script>
-  <script src="login.js" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,100..125,400..900;1,100..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/look.css">
+  <script src="/hub.js" defer></script>
+  <script src="/account.js" defer></script>
+  <script src="/badges.js" defer></script>
+  <script src="/login.js" defer></script>
+  <script src="/password.js" defer></script>
 </head>
-<body class="hub-body">
-  <div class="hub-topline"><div class="hub-shell"><span>VRFS COMMUNITY TOOLS</span><span>EST. FOR MATCHDAY <i aria-hidden="true">●</i></span></div></div>
-
-  <header class="hub-header hub-shell">
-    <a class="hub-brand" href="index.html" aria-label="VRFS Hub home">
-      <img src="assets/img/vrfs-logo.png" alt="VRFS">
-      <span class="hub-brand__hub">HUB</span>
+<body>
+  <header class="hub-header">
+    <a class="hub-brand" href="/" aria-label="VRFS Hub home">
+      <img src="/assets/img/vrfs-logo.png" alt="VRFS">
+      <span class="hub-brand__hub">Hub</span>
     </a>
     <nav class="hub-nav" aria-label="Main navigation">
-      <a href="index.html#tools">Tools</a>
-      <a href="lookup.html">Player lookup</a>
-      <a href="locker.html">Locker checker</a>
+      <a href="/">Home</a>
+      <a href="/lookup">Player lookup</a>
+      <a href="/locker">Locker checker</a>
+      <a href="/chat">Live chat</a>
     </nav>
     <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="false">
       <svg class="sound-icon sound-icon--off" viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m17 9 5 6m0-6-5 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
@@ -39,15 +34,15 @@
     </button>
   </header>
 
-  <main class="hub-shell hub-main login-main">
-    <div class="login-shell">
-      <div class="login-head" data-reveal>
-        <p class="hub-kicker"><span class="kicker-bar"></span> YOUR HUB ACCOUNT</p>
-        <h1 class="login-title">Log in <em>to the hub.</em></h1>
-        <p class="login-lede">Use a username and password, or log in with your VRFS player ID to get your badges.</p>
-      </div>
-
-      <section class="login-panel" data-reveal aria-label="Account">
+  <main class="login">
+    <div class="login__side on-red">
+      <svg class="marks" viewBox="0 0 800 400" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <path pathLength="1" d="M800 40H520L420 360H800"/><path pathLength="1" d="M800 120H650L600 280H800"/><path pathLength="1" d="M494 124C400 130 356 260 452 262"/><path pathLength="1" d="M330 -20L190 420"/>
+    </svg>
+      <h1>Log in to the hub</h1>
+      <p>Use a username and password, or log in with your VRFS player ID to get your badges.</p>
+    </div>
+    <section class="login-panel" aria-label="Account">
 
         <!-- Logged out -->
         <div id="panel-guest">
@@ -217,7 +212,14 @@
 
         <p id="login-status" class="login-status" role="status" aria-live="polite" hidden></p>
       </section>
-    </div>
   </main>
+
+  <footer class="hub-footer">
+    <div class="wrap">
+      <a class="hub-brand" href="/" aria-label="VRFS Hub home"><img src="/assets/img/vrfs-logo.png" alt="VRFS"><span class="hub-brand__hub">Hub</span></a>
+      <p>Made - Hodgy - The website is VC (part)</p>
+      <p>Fan-made community project. Not affiliated with VRFS. <a href="#terms">Terms of Service</a></p>
+    </div>
+  </footer>
 </body>
 </html>

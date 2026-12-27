@@ -33,6 +33,8 @@ const publicFiles = new Map([
   ["/owner.html", ["owner.html", HTML]],
   ["/chat", ["chat.html", HTML]],
   ["/chat.html", ["chat.html", HTML]],
+  ["/look.css", ["look.css", CSS]],
+  ["/pitch.js", ["pitch.js", JS]],
   ["/hub.css", ["hub.css", CSS]],
   ["/style.css", ["style.css", CSS]],
   ["/locker.css", ["locker.css", CSS]],

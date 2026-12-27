@@ -3,53 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#101010">
-  <meta name="description" content="Search VRFS locker items and check a player's collection by ID.">
+  <meta name="theme-color" content="#e10600">
+  <meta name="description" content="Check which VRFS items are in a player’s locker.">
   <title>Locker Checker · VRFS Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="locker.css">
-  <script src="locker.js" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,100..125,400..900;1,100..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/look.css">
+  <script src="/hub.js" defer></script>
+  <script src="/account.js" defer></script>
+  <script src="/password.js" defer></script>
+  <script src="/locker.js" defer></script>
 </head>
 <body>
-  <div class="stadium" aria-hidden="true">
-    <div class="beam beam--left"></div>
-    <div class="beam beam--right"></div>
-    <div class="pitch"><div class="pitch__circle"></div><div class="pitch__line"></div></div>
-  </div>
-
-  <header class="locker-header">
-    <a class="locker-brand" href="index.html"><img src="assets/img/vrfs-logo.png" alt="VRFS"><span>HUB</span></a>
-    <nav class="feature-nav" aria-label="VRFS Hub tools">
-      <a class="feature-nav__link" href="index.html">VRFS Hub</a>
-      <a class="feature-nav__link" href="lookup.html">Player lookup</a>
-      <a class="feature-nav__link feature-nav__link--active" href="locker.html" aria-current="page">Locker checker</a>
+  <header class="hub-header">
+    <a class="hub-brand" href="/" aria-label="VRFS Hub home">
+      <img src="/assets/img/vrfs-logo.png" alt="VRFS">
+      <span class="hub-brand__hub">Hub</span>
+    </a>
+    <nav class="hub-nav" aria-label="Main navigation">
+      <a href="/">Home</a>
+      <a href="/lookup">Player lookup</a>
+      <a href="/locker" aria-current="page">Locker checker</a>
+      <a href="/chat">Live chat</a>
     </nav>
+    <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="false">
+      <svg class="sound-icon sound-icon--off" viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m17 9 5 6m0-6-5 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <svg class="sound-icon sound-icon--on" viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 9a5 5 0 0 1 0 6m2.5-8.5a8.5 8.5 0 0 1 0 11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <span id="sound-label">SOUND OFF</span>
+    </button>
   </header>
 
   <main class="locker-main">
-    <section class="locker-hero" aria-labelledby="locker-title">
-      <p class="locker-eyebrow"><span></span> VRFS HUB · PLAYER TOOLS</p>
-      <h1 id="locker-title">Locker <span>Checker</span></h1>
-      <p class="locker-intro">Choose an item, enter a player ID, and see if it’s in their locker.</p>
-      <p class="locker-disclaimer"><strong>Heads up:</strong> VRFS can incorrectly report some custom items as owned, especially balls. Treat those results as unconfirmed.</p>
-      <div class="catalog-count"><strong id="item-count">…</strong><span>items in the catalogue</span></div>
+    <section class="top on-red" aria-labelledby="locker-title">
+      <svg class="marks" viewBox="0 0 800 400" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <path pathLength="1" d="M800 40H520L420 360H800"/><path pathLength="1" d="M800 120H650L600 280H800"/><path pathLength="1" d="M494 124C400 130 356 260 452 262"/><path pathLength="1" d="M330 -20L190 420"/>
+    </svg>
+      <div class="wrap">
+        <h1 id="locker-title">Locker checker</h1>
+        <p>Choose an item, enter a player ID, and see if it’s in their locker.</p>
+        <p class="locker-disclaimer"><strong>Heads up:</strong> VRFS can incorrectly report some custom items as owned, especially balls. Treat those results as unconfirmed.</p>
+        <div class="catalog-count"><strong id="item-count">…</strong><span>items in the catalogue</span></div>
+      </div>
     </section>
 
     <section class="checker-panel" aria-label="Check a player's locker">
-      <div class="checker-panel__top">
-        <div>
-          <p class="section-kicker">OWNERSHIP LOOKUP</p>
-          <h2>Who’s got it?</h2>
-        </div>
-        <span class="live-tag"><i></i> LIVE CHECK</span>
-      </div>
+      <h2>Who’s got it?</h2>
 
       <form id="locker-form" class="locker-form" novalidate>
-        <label for="locker-player-id">PLAYER ID</label>
+        <label for="locker-player-id">Player ID</label>
         <div class="locker-form__row">
           <input id="locker-player-id" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 1842654" aria-describedby="locker-hint locker-status">
           <button id="locker-check-button" type="submit">
@@ -57,12 +59,12 @@
             <span class="button-spinner" aria-hidden="true"></span>
           </button>
           <button id="locker-scan-button" class="locker-scan-button" type="button">
-            <span class="button-text">View full locker <span class="beta-tag">BETA</span></span>
+            <span class="button-text">View full locker <span class="beta-tag">Beta</span></span>
             <span class="button-spinner" aria-hidden="true"></span>
           </button>
         </div>
         <p id="locker-hint" class="field-hint">Enter the player’s numeric VRFS ID, then choose an item below, or view their whole locker.</p>
-        <p class="beta-note"><span class="beta-tag">BETA</span> <strong>The full locker view doesn’t work yet.</strong> Checking a single item still works.</p>
+        <p class="beta-note"><span class="beta-tag">Beta</span> <strong>The full locker view doesn’t work yet.</strong> Checking a single item still works.</p>
       </form>
 
       <p id="locker-status" class="locker-status" role="status" aria-live="polite" hidden></p>
@@ -75,7 +77,7 @@
           </div>
         </div>
         <div class="locker-player__details">
-          <span>PLAYER</span>
+          <span>Player</span>
           <h3 id="locker-username">—</h3>
           <p>ID <strong id="locker-player-id-label">—</strong></p>
         </div>
@@ -90,7 +92,7 @@
       <div class="locker-section__top">
         <div>
           <p id="locker-kicker" class="section-kicker">THEIR COLLECTION</p>
-          <h2 id="locker-section-title">Locker <span class="beta-tag beta-tag--large">BETA</span></h2>
+          <h2 id="locker-section-title">Locker <span class="beta-tag beta-tag--large">Beta</span></h2>
         </div>
         <p id="locker-summary" class="locker-summary"></p>
       </div>
@@ -115,7 +117,6 @@
     <section class="catalog-panel" aria-labelledby="catalog-title">
       <div class="catalog-heading">
         <div>
-          <p class="section-kicker">THE COLLECTION</p>
           <h2 id="catalog-title">Pick an item</h2>
         </div>
         <p class="catalog-tip">Select one item to check against the player’s locker.</p>
@@ -124,7 +125,7 @@
       <div id="selected-item" class="selected-item" hidden>
         <img id="selected-thumb" alt="" hidden>
         <div class="selected-item__placeholder" id="selected-placeholder" aria-hidden="true">✳</div>
-        <div class="selected-item__copy"><span>SELECTED ITEM</span><strong id="selected-name"></strong><small id="selected-meta"></small></div>
+        <div class="selected-item__copy"><span>Selected item</span><strong id="selected-name"></strong><small id="selected-meta"></small></div>
         <button id="clear-selection" class="clear-selection" type="button" aria-label="Clear selected item">×</button>
       </div>
 
@@ -147,9 +148,12 @@
     </section>
   </main>
 
-  <footer class="locker-footer">
-    <p>Made - Hodgy - The website is VC (part)</p>
-    <p class="locker-footer__source">Fan-made. VRFS item data and thumbnails belong to VRFS. Locker checker concept by <a href="https://www.tiktok.com/@sebyvrfs" target="_blank" rel="noopener noreferrer">@sebyvrfs</a>.</p>
+  <footer class="hub-footer">
+    <div class="wrap">
+      <a class="hub-brand" href="/" aria-label="VRFS Hub home"><img src="/assets/img/vrfs-logo.png" alt="VRFS"><span class="hub-brand__hub">Hub</span></a>
+      <p>Made - Hodgy - The website is VC (part)</p>
+      <p>Fan-made. VRFS item data and thumbnails belong to VRFS. Locker checker concept by <a href="https://www.tiktok.com/@sebyvrfs" target="_blank" rel="noopener noreferrer">@sebyvrfs</a>. <a href="#terms">Terms of Service</a></p>
+    </div>
   </footer>
 </body>
 </html>

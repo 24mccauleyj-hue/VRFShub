@@ -3,15 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#090909">
+  <meta name="theme-color" content="#e10600">
   <meta name="description" content="VRFS Hub brings player lookup, locker tools and live chat together for the VRFS community.">
   <title>VRFS Hub — The players’ room</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="hub.css">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,100..125,400..900;1,100..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/look.css">
   <style>
 /* Easter egg: @aless_ string hanging from the VRFS logo */
 .hub-brand .logo-egg {
@@ -96,154 +94,26 @@
   .hub-brand .logo-egg .egg-tag { transition-duration: .001ms !important; }
 }
   </style>
-  <style>
-/* ===== New home page ===== */
-body.home.hub-body { --accent:#ff2a2a; --accent-2:#fff; --surface:#141416; --edge:rgba(255,255,255,.11); background:#0a0a0b; overflow-x:hidden; }
-html.xmas body.home.hub-body { --accent:#d9b97a; --surface:#10261c; --edge:rgba(217,185,122,.24); }
-html:not(.xmas) body.home.hub-body::before { display:none; }
-body.home.hub-body .progress { position:fixed; inset:0 auto auto 0; z-index:100; width:100%; height:3px; background:var(--accent); transform-origin:left; transform:scaleX(0); }
-
-/* Hero */
-body.home.hub-body .hub-hero { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:32px; align-items:center; min-height:min(640px,78vh); padding:48px 0; border:0; background:none; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
-body.home.hub-body .hub-hero__copy { padding:0; border:0; background:none; box-shadow:none; }
-body.home.hub-body .hub-hero h1 { margin:14px 0 20px; font-size:clamp(4rem,10.5vw,8.6rem); line-height:.86; letter-spacing:-.015em; text-transform:uppercase; }
-body.home.hub-body .hub-hero h1 .line { display:block; overflow:hidden; padding:0 .08em .04em 0; }
-body.home.hub-body .hub-hero h1 .line > * { display:block; animation:rise .9s cubic-bezier(.16,1,.3,1) both; }
-body.home.hub-body .hub-hero h1 .line + .line > * { animation-delay:.13s; }
-body.home.hub-body .hub-hero h1 em { font-style:italic; color:var(--accent); }
-@keyframes rise { from { transform:translateY(105%) skewY(6deg); } to { transform:none; } }
-body.home.hub-body .hub-lede { max-width:30rem; }
-body.home.hub-body .hub-actions { gap:12px; flex-wrap:wrap; }
-body.home.hub-body .hub-actions a { position:relative; overflow:hidden; display:inline-flex; align-items:center; gap:10px; min-height:52px; padding:0 22px; border-radius:6px; font-weight:700; text-decoration:none; transition:transform .25s cubic-bezier(.16,1,.3,1), border-color .25s; }
-body.home.hub-body .hub-text-link { border:1px solid var(--edge); }
-body.home.hub-body .hub-actions a:hover { transform:translateY(-3px); border-color:var(--accent); }
-body.home.hub-body .hub-actions a::after { content:""; position:absolute; inset:0 auto 0 -60%; width:40%; background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent); transform:skewX(-20deg); transition:left .5s; }
-body.home.hub-body .hub-actions a:hover::after { left:130%; }
-html:not(.xmas) body.home.hub-body .hub-button { background:var(--accent); border-color:var(--accent); color:#fff; }
-
-/* Logo stage */
-body.home.hub-body .hub-poster { position:relative; display:grid; place-items:center; align-content:center; min-height:440px; padding:0 0 48px; overflow:visible; border:0; background:none; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; perspective:900px; }
-body.home.hub-body .hub-poster::before, body.home.hub-body .hub-poster::after, body.home.hub-body .poster-lines, body.home.hub-body .poster-top, body.home.hub-body .poster-center p { display:none; }
-body.home.hub-body .poster-ring { position:absolute; inset:0; margin:auto; width:min(420px,100%); height:auto; aspect-ratio:1; border:1px solid var(--edge); border-radius:50%; animation:spin 24s linear infinite; }
-body.home.hub-body .poster-ring::before, body.home.hub-body .poster-ring::after { content:""; position:absolute; top:-7px; left:50%; width:13px; height:13px; border-radius:50%; background:var(--accent); }
-body.home.hub-body .poster-ring::after { top:auto; bottom:-4px; width:7px; height:7px; }
-@keyframes spin { to { transform:rotate(360deg); } }
-body.home.hub-body .tilt { position:relative; transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)); transition:transform .2s ease-out; }
-body.home.hub-body .poster-center { position:static; transform:none; margin:0; animation:float 5s ease-in-out infinite; }
-body.home.hub-body .poster-center img { display:block; width:min(320px,68vw); height:auto; margin:auto; filter:drop-shadow(0 30px 40px rgba(0,0,0,.6)); }
-@keyframes float { 50% { transform:translateY(-16px); } }
-body.home.hub-body .poster-bottom { position:absolute; left:0; right:0; bottom:0; justify-content:center; gap:10px; border:0; }
-
-/* Ticker */
-.ticker { width:100vw; margin-left:calc(50% - 50vw); overflow:hidden; border-block:1px solid var(--edge); background:var(--surface); white-space:nowrap; }
-.ticker div { display:inline-block; animation:slide 28s linear infinite; }
-.ticker span { display:inline-block; padding:14px 0; font:800 1.5rem/1 "Barlow Condensed",sans-serif; text-transform:uppercase; letter-spacing:.04em; }
-.ticker span::after { content:"/"; margin:0 28px; color:var(--accent); }
-@keyframes slide { to { transform:translateX(-50%); } }
-
-/* Stats */
-body.home.hub-body .hub-stats { border:0; border-bottom:1px solid var(--edge); border-radius:0; background:none; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; padding:44px 0; }
-body.home.hub-body .hub-stats strong { font-size:clamp(3.4rem,8vw,6rem); line-height:1; font-variant-numeric:tabular-nums; }
-
-/* Tool cards */
-body.home.hub-body .section-heading h2 { font-size:clamp(2.8rem,7vw,5rem); line-height:.95; text-transform:uppercase; }
-body.home.hub-body .tool-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
-body.home.hub-body .tool-card { position:relative; display:flex; flex-direction:column; padding:22px; overflow:hidden; border:1px solid var(--edge); border-radius:10px; background:var(--surface); box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
-body.home.hub-body .tool-card::before { content:""; position:absolute; inset:0; background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.1),transparent 70%); opacity:0; transition:opacity .3s; pointer-events:none; }
-body.home.hub-body .tool-card::after { content:""; position:absolute; left:0; bottom:0; width:100%; height:4px; background:var(--accent); transform:scaleX(0); transform-origin:left; transition:transform .4s cubic-bezier(.16,1,.3,1); }
-body.home.hub-body .tool-card:hover, body.home.hub-body .tool-card:focus-visible { transform:translateY(-8px); border-color:var(--accent); }
-body.home.hub-body .tool-card:hover::before { opacity:1; }
-body.home.hub-body .tool-card:hover::after, body.home.hub-body .tool-card:focus-visible::after { transform:none; }
-body.home.hub-body [data-reveal].tool-card { transition:opacity .6s, transform .35s cubic-bezier(.16,1,.3,1), border-color .3s; }
-body.home.hub-body .tool-icon { display:none; }
-.demo { height:128px; margin:20px 0; padding:16px; border-radius:6px; background:rgba(0,0,0,.35); }
-.demo--search b { display:block; overflow:hidden; white-space:nowrap; width:0; padding:10px 0; border-right:2px solid var(--accent); font:600 1.2rem/1 ui-monospace,monospace; animation:type 4s steps(9) infinite; }
-@keyframes type { 45%,85% { width:9ch; } 100% { width:0; } }
-.demo--search i, .demo--chat i { display:block; height:10px; margin-top:12px; border-radius:3px; background:rgba(255,255,255,.14); }
-.demo--search i { width:70%; }
-.demo--locker { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
-.demo--locker i { border-radius:4px; background:rgba(255,255,255,.09); animation:light 3.6s infinite; }
-.demo--locker i:nth-child(3n) { animation-delay:.6s; } .demo--locker i:nth-child(4n) { animation-delay:1.4s; } .demo--locker i:nth-child(5n) { animation-delay:2.3s; }
-@keyframes light { 0%,30%,100% { background:rgba(255,255,255,.09); } 12% { background:var(--accent); } }
-.demo--chat i { width:60%; height:22px; margin:0 0 10px; border-radius:11px; animation:pop 4.5s cubic-bezier(.16,1,.3,1) infinite both; }
-.demo--chat i:nth-child(2) { width:45%; margin-left:auto; background:var(--accent); animation-delay:.5s; }
-.demo--chat i:nth-child(3) { width:72%; animation-delay:1s; }
-@keyframes pop { 0% { opacity:0; transform:translateY(12px) scale(.9); } 10%,85% { opacity:1; transform:none; } 100% { opacity:0; } }
-body.home.hub-body .hub-next { border:1px dashed var(--edge); border-radius:10px; background:none; box-shadow:none; }
-
-/* Official websites */
-body.home.hub-body .links-open { display:inline-flex; align-items:center; gap:10px; min-height:52px; padding:0 22px; border-radius:6px; background:none; color:#fff; font:inherit; font-size:.85rem; font-weight:700; cursor:pointer; }
-body.home.hub-body .links-open:hover { border-color:var(--accent); }
-.links { width:min(760px,calc(100% - 24px)); max-height:88vh; padding:0; border:1px solid rgba(255,255,255,.14); border-top:3px solid #ff2a2a; border-radius:10px; background:#101012; color:#fff; box-shadow:0 40px 100px rgba(0,0,0,.7); }
-.links::backdrop { background:rgba(0,0,0,.78); backdrop-filter:blur(8px); }
-.links[open] { animation:links-in .3s cubic-bezier(.16,1,.3,1); }
-@keyframes links-in { from { opacity:0; transform:translateY(20px); } }
-.links header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:24px 26px 18px; }
-.links h2 { margin:0; font:800 2.4rem/1 "Barlow Condensed",sans-serif; text-transform:uppercase; }
-.links header p { margin:8px 0 0; color:#a5a5ad; font-size:.85rem; }
-.links button { padding:8px 14px; border:1px solid rgba(255,255,255,.2); border-radius:6px; background:none; color:#fff; font:600 .75rem Inter,sans-serif; cursor:pointer; }
-.links button:hover { background:#fff; color:#0a0a0b; }
-.links nav { display:grid; grid-template-columns:1fr 1fr; gap:1px; border-top:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.1); }
-.links nav a { position:relative; display:block; padding:18px 48px 18px 26px; background:#101012; color:#fff; text-decoration:none; transition:background .2s, box-shadow .2s; }
-.links nav a:hover, .links nav a:focus-visible { background:#1a1a1e; box-shadow:inset 3px 0 0 #ff2a2a; }
-.links nav a::after { content:"↗"; position:absolute; right:22px; top:20px; color:#6d6d75; transition:color .2s, transform .2s; }
-.links nav a:hover::after { color:#ff2a2a; transform:translate(3px,-3px); }
-.links strong { display:block; font:700 1.35rem/1.1 "Barlow Condensed",sans-serif; text-transform:uppercase; letter-spacing:.02em; }
-.links small { display:block; margin-top:4px; color:#a5a5ad; font-size:.76rem; }
-.links nav a:last-child { grid-column:1 / -1; }
-@media (max-width:620px) { .links nav { grid-template-columns:1fr; } }
-
-/* Christmas look for the official websites button and pop-up (same green as the rest) */
-.links-row { margin-top:12px; }
-body.home.hub-body .links-open { border:1px solid #d9b97a; background:#10261c; color:#f4e6c4; }
-body.home.hub-body .links-open:hover { border-color:#f4e6c4; background:#173526; }
-.links { border-color:rgba(217,185,122,.35); border-top:4px solid #d9b97a; background:#10261c; }
-.links::backdrop { background:rgba(5,18,12,.82); }
-.links header { border-bottom:3px dashed rgba(196,48,48,.75); background:radial-gradient(circle,rgba(255,255,255,.5) 1px,transparent 1.6px) 0 0/34px 34px, #10261c; }
-.links h2 { color:#f4e6c4; }
-.links header p, .links small { color:#b9c9bd; }
-.links button { border-color:#d9b97a; color:#f4e6c4; background:#10261c; }
-.links button:hover { background:#d9b97a; color:#10261c; }
-.links nav { border-top:0; background:rgba(217,185,122,.22); }
-.links nav a { background:#10261c; color:#f4e6c4; }
-.links nav a:hover, .links nav a:focus-visible { background:#173526; box-shadow:inset 3px 0 0 #c43030; }
-.links nav a::after { color:#d9b97a; }
-.links nav a:hover::after { color:#fff; }
-
-@media (max-width:800px) {
-  body.home.hub-body .hub-hero { grid-template-columns:1fr; min-height:0; padding:28px 0 40px; }
-  body.home.hub-body .hub-poster { min-height:340px; }
-  body.home.hub-body .poster-ring { width:min(320px,90%); }
-  body.home.hub-body .poster-center img { width:min(230px,62vw); }
-  body.home.hub-body .tool-grid { grid-template-columns:1fr; }
-}
-@media (prefers-reduced-motion:reduce) {
-  body.home.hub-body *, body.home.hub-body *::before, body.home.hub-body *::after { animation:none !important; }
-  .demo--search b { width:9ch; }
-}
-</style>
-  <script src="hub.js" defer></script>
-  <script src="account.js" defer></script>
-  <script src="password.js" defer></script>
+  <script src="/hub.js" defer></script>
+  <script src="/account.js" defer></script>
+  <script src="/password.js" defer></script>
+  <script src="/pitch.js" defer></script>
 </head>
-<body class="hub-body home">
-  <div class="progress" aria-hidden="true"></div>
-  <div class="hub-topline"><div class="hub-shell"><span>VRFS COMMUNITY TOOLS</span><span>EST. FOR MATCHDAY <i aria-hidden="true">●</i></span></div></div>
-
-  <header class="hub-header hub-shell">
-    <a class="hub-brand" href="index.html" aria-label="VRFS Hub home">
+<body class="home">
+  <header class="hub-header">
+    <a class="hub-brand" href="/" aria-label="VRFS Hub home">
       <span class="logo-egg">
         <img src="assets/img/vrfs-logo.png" alt="VRFS">
         <span class="egg-string" aria-hidden="true">
           <span class="egg-tag">@aless_<i class="egg-sep"></i><b>W guy</b><span class="egg-sub">jay w guy</span></span>
         </span>
       </span>
-      <span class="hub-brand__hub">HUB</span>
+      <span class="hub-brand__hub">Hub</span>
     </a>
     <nav class="hub-nav" aria-label="Main navigation">
-      <a class="hub-nav__active" href="#tools">Tools</a>
-      <a href="lookup.html">Player lookup</a>
-      <a href="locker.html">Locker checker</a>
+      <a href="/" aria-current="page">Home</a>
+      <a href="/lookup">Player lookup</a>
+      <a href="/locker">Locker checker</a>
       <a href="/chat">Live chat</a>
     </nav>
     <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="false">
@@ -253,87 +123,69 @@ body.home.hub-body .links-open:hover { border-color:#f4e6c4; background:#173526;
     </button>
   </header>
 
-  <main class="hub-shell hub-main">
-    <section class="hub-hero" aria-labelledby="hero-title">
-      <div class="hub-hero__copy" data-reveal>
-        <p class="hub-kicker"><span class="kicker-bar"></span> THE VRFS PLAYERS’ ROOM</p>
-        <h1 id="hero-title"><span class="line"><span>Your game.</span></span> <span class="line"><em>Your hub.</em></span></h1>
-        <p class="hub-lede">Player lookups, locker checks and live chat, all pitch-side. Pick a tool and get straight to it.</p>
-        <div class="hub-actions">
-          <a class="hub-button" href="lookup.html">Find a player <span aria-hidden="true">↗</span></a>
-          <a class="hub-text-link" href="locker.html">Check a locker <span aria-hidden="true">→</span></a>
-          <a class="hub-text-link" href="/chat">Live chat <span aria-hidden="true">→</span></a>
+  <main>
+    <section class="kickoff on-red">
+      <div class="wrap">
+        <h1><span class="line"><span>Your game.</span></span> <span class="line"><span>Your hub.</span></span></h1>
+        <p>Player lookups, locker checks and live chat, all pitch-side. Pick a tool and get straight to it.</p>
+        <div class="kickoff__go">
+          <a class="btn btn--white" href="/lookup">Find a player</a>
+          <button type="button" class="btn btn--line" onclick="document.getElementById('links').showModal()">VRFS official websites</button>
         </div>
-        <div class="links-row">
-          <button type="button" class="hub-text-link links-open" onclick="document.getElementById('links').showModal()">VRFS official websites <span aria-hidden="true">↗</span></button>
-        </div>
-        <div class="hub-proof"><span class="proof-mark">✓</span> Community-made <i></i> Free tools</div>
       </div>
+      <div class="pitch">
+        <canvas aria-hidden="true"></canvas>
+        <a href="/lookup">Player lookup</a>
+        <a href="/locker">Locker checker</a>
+        <a href="/chat">Live chat</a>
+      </div>
+    </section>
 
-      <div class="hub-poster" data-reveal aria-label="VRFS Hub logo and player tools">
-        <div class="poster-lines" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-        <div class="poster-ring" aria-hidden="true"></div>
-        <div class="poster-top"><span>VRFS / HUB</span><span>FIELD GUIDE 001</span></div>
-        <div class="tilt">
-          <div class="poster-center">
-            <img src="assets/img/vrfs-logo.png" alt="VRFS">
-            <p>PLAY THE<br><strong>COMMUNITY.</strong></p>
+    <section id="tools" class="tool">
+      <div class="wrap tool__grid">
+        <div data-reveal>
+          <h2>Player lookup</h2>
+          <p>Search by numeric VRFS ID and bring up a player’s username and profile picture.</p>
+          <a class="btn" href="/lookup">Look someone up</a>
+        </div>
+        <div class="scan" aria-hidden="true">
+          <span class="scan__id"><b>123456789</b></span>
+          <div class="scan__card">
+            <svg viewBox="0 0 118 120"><path d="M6 120c0-30 20-44 53-44s53 14 53 44Z" fill="#fff"/><path d="M59 76c33 0 53 14 53 44H76Z" fill="#dedede"/><circle cx="59" cy="42" r="30" fill="#8d5a3a"/><path d="M29 40a30 30 0 0 1 60 0Z" fill="#1c1210"/><rect x="36" y="34" width="50" height="25" rx="8" fill="#111"/><rect x="72" y="40" width="7" height="13" rx="2" fill="#fff"/></svg>
+            <div><i></i><i></i></div>
           </div>
         </div>
-        <div class="poster-bottom"><span>PLAYER LOOKUP</span><b>•</b><span>LOCKER CHECKER</span><b>•</b><span>LIVE CHAT</span></div>
       </div>
     </section>
 
-    <div class="ticker" aria-hidden="true"><div><span>Player lookup</span><span>Locker checker</span><span>Live chat</span><span>Free tools</span><span>Community-made</span><span>Player lookup</span><span>Locker checker</span><span>Live chat</span><span>Free tools</span><span>Community-made</span><span>Player lookup</span><span>Locker checker</span><span>Live chat</span><span>Free tools</span><span>Community-made</span><span>Player lookup</span><span>Locker checker</span><span>Live chat</span><span>Free tools</span><span>Community-made</span></div></div>
-
-    <section class="hub-stats" aria-label="VRFS Hub facts" data-reveal>
-      <div><strong>03</strong><span>tools ready</span></div>
-      <div><strong>2,416</strong><span>locker items</span></div>
-      <p>All the essentials, in one place.</p>
-    </section>
-
-    <section id="tools" class="hub-tools" aria-labelledby="tools-title">
-      <div class="section-heading" data-reveal>
-        <div><p class="hub-kicker"><span class="kicker-bar"></span> PICK YOUR TOOL</p><h2 id="tools-title">Make your move.</h2></div>
-        <p>Fast checks. Straight answers.</p>
-      </div>
-
-      <div class="tool-grid">
-        <a class="tool-card" href="lookup.html" data-reveal>
-          <div class="tool-card__top"><span>01 / PLAYER SEARCH</span><span class="tool-arrow" aria-hidden="true">↗</span></div>
-          <div class="tool-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><circle cx="20" cy="20" r="11"/><path d="m28 28 11 11"/><path d="M15 20h10m-5-5v10"/></svg></div>
-          <div class="demo demo--search" aria-hidden="true"><b>123456789</b><i></i></div>
-          <h3>Player lookup</h3>
-          <p>Search by numeric VRFS ID and bring up a player’s username and profile picture.</p>
-          <span class="tool-card__link">Open player lookup <b aria-hidden="true">→</b></span>
-        </a>
-
-        <a class="tool-card" href="locker.html" data-reveal>
-          <div class="tool-card__top"><span>02 / LOCKER SEARCH</span><span class="tool-arrow" aria-hidden="true">↗</span></div>
-          <div class="tool-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M8 17.5 24 9l16 8.5v19L24 45 8 36.5v-19Z"/><path d="m8.5 18 15.5 8 15.5-8M24 26v18m-8-31 16 9"/></svg></div>
-          <div class="demo demo--locker" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <h3>Locker checker</h3>
+    <section class="tool tool--locker">
+      <div class="wrap tool__grid">
+        <div data-reveal>
+          <strong class="big count" data-count>2,416</strong>
+        </div>
+        <div data-reveal>
+          <h2>Locker checker</h2>
           <p>Browse all 2,416 items and see what the VRFS service reports for a player.</p>
-          <span class="tool-card__link">Browse the locker <b aria-hidden="true">→</b></span>
-          <span class="tool-card__note">Custom items, especially balls, can show false positives.</span>
-        </a>
+          <a class="btn" href="/locker">Browse the locker</a>
+          <p class="note">Custom items, especially balls, can show false positives.</p>
+        </div>
+      </div>
+      <div class="rail" aria-hidden="true"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/def_ball_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u16_b_2.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/def_ball_3.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u25_b_2.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u10_ball_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u57_v_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u91_ball_9.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u76_b_5.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u10_ball_4.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u87_b_9.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/def_ball_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u16_b_2.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/def_ball_3.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u25_b_2.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u10_ball_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u57_v_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u91_ball_9.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u76_b_5.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u10_ball_4.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u87_b_9.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"></div>
+      <div class="rail rail--back" aria-hidden="true"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u61_b_2.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u10_ball_5.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/def_b_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u16_ts_18.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u12_ball_2.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u39_b_8.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u85_v_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u43_ball_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u17_ts_17.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/def_ball_4.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u61_b_2.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u10_ball_5.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/def_b_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u16_ts_18.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u12_ball_2.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u39_b_8.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u85_v_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u43_ball_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u17_ts_17.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/def_ball_4.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"></div>
+    </section>
 
-        <a class="tool-card" href="/chat" data-reveal>
-          <div class="tool-card__top"><span>03 / LIVE CHAT</span><span class="tool-arrow" aria-hidden="true">↗</span></div>
-          <div class="tool-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M7 9h34v24H20l-10 8v-8H7Z"/></svg></div>
-          <div class="demo demo--chat" aria-hidden="true"><i></i><i></i><i></i></div>
-          <h3>Live chat</h3>
+    <section class="tool tool--ink">
+      <div class="wrap tool__grid">
+        <ul class="talk" aria-hidden="true"><li>anyone on for a game?</li><li>give me 2 mins</li><li>need a keeper</li><li>I’ll go in goal</li></ul>
+        <div data-reveal>
+          <h2>Live chat</h2>
           <p>Talk to other VRFS players in real time. Log in to send messages.</p>
-          <span class="tool-card__link">Open live chat <b aria-hidden="true">→</b></span>
-        </a>
+          <a class="btn" href="/chat">Open live chat</a>
+        </div>
       </div>
     </section>
 
-    <section class="hub-next" data-reveal>
-      <span class="hub-next__index">NEXT UP / 004</span>
-      <p><strong>More tools are on the way.</strong> This hub will grow with the VRFS community.</p>
-      <span class="hub-next__mark" aria-hidden="true">+</span>
-    </section>
+    <section class="on-red"><p class="wrap soon"><strong>More tools are on the way.</strong> This hub will grow with the VRFS community.</p></section>
   </main>
 
   <dialog id="links" class="links" aria-labelledby="links-title" onclick="if (event.target === this) this.close()">
@@ -353,68 +205,29 @@ body.home.hub-body .links-open:hover { border-color:#f4e6c4; background:#173526;
   </dialog>
 
   <footer class="hub-footer">
-    <div class="hub-shell hub-footer__inner">
-      <a class="hub-brand hub-brand--small" href="index.html"><img src="assets/img/vrfs-logo.png" alt="VRFS"><span class="hub-brand__hub">HUB</span></a>
+    <div class="wrap">
+      <a class="hub-brand" href="/" aria-label="VRFS Hub home"><img src="/assets/img/vrfs-logo.png" alt="VRFS"><span class="hub-brand__hub">Hub</span></a>
       <p>Made - Hodgy - The website is VC (part)</p>
-      <span class="hub-footer__note">Fan-made community project · Not affiliated with VRFS · <a href="#terms">Terms of Service</a></span>
+      <p>Fan-made community project. Not affiliated with VRFS. <a href="#terms">Terms of Service</a></p>
     </div>
   </footer>
 <script>
-/* Home page animations */
-document.addEventListener("DOMContentLoaded", () => {
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  const bar = document.querySelector(".progress");
-  const progress = () => {
-    const room = document.documentElement.scrollHeight - window.innerHeight;
-    bar.style.transform = "scaleX(" + (room > 0 ? window.scrollY / room : 0) + ")";
-  };
-  window.addEventListener("scroll", progress, { passive: true });
-  progress();
-
-  /* Light follows the mouse across the tool cards */
-  document.querySelectorAll(".tool-card").forEach((card) => {
-    card.addEventListener("pointermove", (event) => {
-      const box = card.getBoundingClientRect();
-      card.style.setProperty("--mx", event.clientX - box.left + "px");
-      card.style.setProperty("--my", event.clientY - box.top + "px");
-    });
-  });
-
-  if (calm) return;
-
-  /* The big logo leans towards the mouse */
-  const stage = document.querySelector(".hub-poster");
-  const tilt = document.querySelector(".tilt");
-  stage.addEventListener("pointermove", (event) => {
-    const box = stage.getBoundingClientRect();
-    tilt.style.setProperty("--ry", ((event.clientX - box.left) / box.width - .5) * 24 + "deg");
-    tilt.style.setProperty("--rx", (.5 - (event.clientY - box.top) / box.height) * 24 + "deg");
-  });
-  stage.addEventListener("pointerleave", () => {
-    tilt.style.setProperty("--rx", "0deg");
-    tilt.style.setProperty("--ry", "0deg");
-  });
-
-  /* Numbers count up when you reach them */
-  const counter = new IntersectionObserver((entries) => {
-    entries.forEach(({ isIntersecting, target }) => {
-      if (!isIntersecting) return;
-      counter.unobserve(target);
-      const end = Number(target.textContent.replace(/,/g, ""));
-      const width = target.textContent.length;
-      const start = performance.now();
-      const step = (now) => {
-        const t = Math.min((now - start) / 1400, 1);
-        const value = Math.round(end * (1 - Math.pow(1 - t, 3)));
-        target.textContent = width === 2 ? String(value).padStart(2, "0") : value.toLocaleString("en-GB");
-        if (t < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    });
-  });
-  document.querySelectorAll(".hub-stats strong").forEach((node) => counter.observe(node));
-});
+/* The item count runs up when you reach it */
+if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const node = document.querySelector("[data-count]");
+  const end = Number(node.textContent.replace(/,/g, ""));
+  new IntersectionObserver((entries, watcher) => {
+    if (!entries[0].isIntersecting) return;
+    watcher.disconnect();
+    const start = performance.now();
+    const step = (now) => {
+      const t = Math.min((now - start) / 1500, 1);
+      node.textContent = Math.round(end * (1 - Math.pow(1 - t, 4))).toLocaleString("en-GB");
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }).observe(node);
+}
 </script>
 </body>
 </html>
