@@ -7,6 +7,8 @@ const crypto = require("node:crypto");
 const redis = require("./redis");
 const handleBadges = require("./badges-api");
 const createChat = require("./chat-api");
+const createTournaments = require("./tournaments-api");
+const createClubs = require("./clubs-api");
 
 // Server settings
 const HOST = "0.0.0.0";
@@ -33,6 +35,12 @@ const publicFiles = new Map([
   ["/owner.html", ["owner.html", HTML]],
   ["/chat", ["chat.html", HTML]],
   ["/chat.html", ["chat.html", HTML]],
+  ["/tournaments", ["tournaments.html", HTML]],
+  ["/tournaments.html", ["tournaments.html", HTML]],
+  ["/tournaments.js", ["tournaments.js", JS]],
+  ["/club", ["club.html", HTML]],
+  ["/club.html", ["club.html", HTML]],
+  ["/club.js", ["club.js", JS]],
   ["/look.css", ["look.css", CSS]],
   ["/pitch.js", ["pitch.js", JS]],
   ["/hub.css", ["hub.css", CSS]],
@@ -1292,6 +1300,9 @@ const handleChat = createChat({
   sendJson,
 });
 
+const handleTournaments = createTournaments(sendJson);
+const handleClubs = createClubs(sendJson, require("./redis"));
+
 /* ---------- Server ---------- */
 
 const server = http.createServer(async (request, response) => {
@@ -1305,6 +1316,8 @@ const server = http.createServer(async (request, response) => {
     if (await require("./stats")(request, response, requestUrl)) return;
     if (await handleBadges(request, response, requestUrl)) return;
     if (await handleChat(request, response, requestUrl)) return;
+    if (await handleTournaments(request, response, requestUrl)) return;
+    if (await handleClubs(request, response, requestUrl)) return;
 
     if (requestUrl.pathname === "/api/signup") {
       return await handleSignup(request, response);

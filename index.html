@@ -114,6 +114,7 @@
       <a href="/" aria-current="page">Home</a>
       <a href="/lookup">Player lookup</a>
       <a href="/locker">Locker checker</a>
+      <a href="/tournaments">Tournaments</a>
       <a href="/chat">Live chat</a>
     </nav>
     <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="false">
@@ -127,7 +128,7 @@
     <section class="kickoff on-red">
       <div class="wrap">
         <h1><span class="line"><span>Your game.</span></span> <span class="line"><span>Your hub.</span></span></h1>
-        <p>Player lookups, locker checks and live chat, all pitch-side. Pick a tool and get straight to it.</p>
+        <p>Player lookups, locker checks, tournaments and live chat, all pitch-side. Pick a tool and get straight to it.</p>
         <div class="kickoff__go">
           <a class="btn btn--white" href="/lookup">Find a player</a>
           <button type="button" class="btn btn--line" onclick="document.getElementById('links').showModal()">VRFS official websites</button>
@@ -185,6 +186,17 @@
       </div>
     </section>
 
+    <section class="tool">
+      <div class="wrap tool__grid">
+        <div data-reveal>
+          <h2>Tournaments</h2>
+          <p>See what’s kicking off next, follow live scores, and look up your club’s stats and trophies.</p>
+          <a class="btn" href="/tournaments">See tournaments</a><a class="btn btn--line" href="/club">Find your club</a>
+        </div>
+        <div id="next-up" class="cups cups--home" hidden></div>
+      </div>
+    </section>
+
     <section class="on-red"><p class="wrap soon"><strong>More tools are on the way.</strong> This hub will grow with the VRFS community.</p></section>
   </main>
 
@@ -229,5 +241,6 @@ if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: re
   }).observe(node);
 }
 </script>
+<script src="/tournaments.js" defer></script>
 </body>
 </html>

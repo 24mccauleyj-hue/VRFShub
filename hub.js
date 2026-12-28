@@ -58,6 +58,11 @@
 
   updateSoundButton();
 
+  // On phones the menu scrolls sideways, so bring the current page into view
+  const menu = document.querySelector(".hub-nav");
+  const here = menu && menu.querySelector("[aria-current]");
+  if (here) menu.scrollLeft = here.offsetLeft - (menu.clientWidth - here.offsetWidth) / 2;
+
   const revealItems = [...document.querySelectorAll("[data-reveal]")];
   if ("IntersectionObserver" in window) {
     document.body.classList.add("hub-motion");
