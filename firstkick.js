@@ -1,7 +1,7 @@
 'use strict';
 
 /* Badges and league items of FIRST KICK players.
-   A league item reaches a player only through sendItem: there is no other way to get one. */
+   A league item reaches a player in one way: the league sends it (sendItem) and the owner accepts it (decide). */
 
 const crypto = require('crypto');
 const redis = require('./redis');
@@ -10,12 +10,15 @@ const itemList = process.env.TEST_ITEMS ? JSON.parse(process.env.TEST_ITEMS) : r
 const BADGES_KEY = 'firstkick:badges';
 const GRANTS_KEY = 'firstkick:grants'; // "B-972-152|vlo_boot" -> order number
 const ORDERS_KEY = 'firstkick:orders'; // order number -> the order
+const WAITING_KEY = 'firstkick:waiting'; // "B-972-152|vlo_boot" -> number of the order the owner still has to answer
+const NAMES_KEY = 'firstkick:item-names'; // item -> the name its league gave it
 const NEXT_KEY = 'firstkick:order-number';
 const BADGES = ['verified', 'owner', 'coowner', 'bod', 'developer'];
 const LONG_ID = /^FK-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/; // made by the game and never shown
 const SHORT_ID = /^[A-HJ-NP-Z]-\d{3}-\d{3}$/; // what players see and type
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const LINK = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/channels\/\d{15,22}\/\d{15,22}\/\d{15,22}\/?$/;
+const NAME = /^[A-Za-z0-9 .,!&'+#-]{2,22}$/; // letters the game can write
 const KEEP_MS = 30 * 1000;
 
 const itemsOf = (league) => (Object.hasOwn(itemList, league) ? itemList[league] : []);
@@ -46,7 +49,9 @@ let turn = 0;
 async function load(fresh) {
   if (!fresh && kept && Date.now() - keptAt < KEEP_MS) return kept;
   const mine = ++turn;
-  const [b, g] = await Promise.all([redis.command('HGETALL', BADGES_KEY), redis.command('HGETALL', GRANTS_KEY)]);
+  const [b, g, n] = await Promise.all([redis.command('HGETALL', BADGES_KEY), redis.command('HGETALL', GRANTS_KEY), redis.command('HGETALL', NAMES_KEY)]);
+  const names = new Map();
+  for (let i = 0; i < n.length; i += 2) names.set(n[i], n[i + 1]);
   const people = new Map();
   const items = new Map();
   for (let i = 0; i < b.length; i += 2) {
@@ -63,7 +68,7 @@ async function load(fresh) {
     if (!items.has(id)) items.set(id, new Map());
     items.get(id).set(item, g[i + 1]);
   }
-  const now = { people, items };
+  const now = { people, items, names };
   if (mine === turn) { kept = now; keptAt = Date.now(); }
   return now;
 }
@@ -85,15 +90,43 @@ async function setBadge(body) {
   return { ok: true, id: who.id, name, badges };
 }
 
+/* A league may give its items its own names. Without one, the name in items.js counts. */
+async function names() { return new Map((await load()).names); }
+const nameOf = (all, item) => all.get(item.id) || item.name;
+async function shownItems(league) { const all = await names(); return itemsOf(league).map((x) => ({ ...x, name: nameOf(all, x), first: x.name })); }
+async function rename(me, body) {
+  const item = itemsOf(me.key).find((x) => x.id === body.item);
+  if (!item) return { error: 'Pick an item first.' };
+  const name = (typeof body.name === 'string' ? body.name : '').replace(/\s+/g, ' ').trim();
+  if (name && !NAME.test(name)) return { error: 'Use 2 to 22 letters, numbers, spaces or . , ! & \' + # -' };
+  if (name && name !== item.name) await redis.command('HSET', NAMES_KEY, item.id, name);
+  else await redis.command('HDEL', NAMES_KEY, item.id);
+  forget();
+  return { ok: true, item: item.id, name: name || item.name };
+}
+
+/* Orders from before there was a question to the owner have no status: those were accepted at once. */
 async function orders(league) {
-  const raw = await redis.command('HGETALL', ORDERS_KEY);
+  const [raw, all] = await Promise.all([redis.command('HGETALL', ORDERS_KEY), names()]);
   const list = [];
   for (let i = 0; i < raw.length; i += 2) {
-    try { const o = JSON.parse(raw[i + 1]); if (!league || o.key === league) list.push(o); } catch { /* skip a broken record */ }
+    try {
+      const o = JSON.parse(raw[i + 1]);
+      if (!league || o.key === league) list.push({ ...o, status: o.status || 'accepted', itemName: nameOf(all, { id: o.item, name: o.itemName }) });
+    } catch { /* skip a broken record */ }
   }
   return list.sort((a, b) => b.number - a.number);
 }
+const writeOrder = (order) => redis.command('HSET', ORDERS_KEY, String(order.number), JSON.stringify(order));
+async function readOrder(number) {
+  const raw = /^\d{1,9}$/.test(String(number)) && (await redis.command('HGET', ORDERS_KEY, String(number)));
+  return raw ? JSON.parse(raw) : null;
+}
+/* Changes to orders happen one after another, so accept and decline can't cross. */
+let line = Promise.resolve();
+function inLine(work) { const now = line.then(work); line = now.catch(() => {}); return now; }
 
+/* A league asks. Nothing reaches the player before the owner accepts it. */
 async function sendItem(me, body) {
   const item = itemsOf(me.key).find((x) => x.id === body.item);
   if (!item) return { error: 'Pick an item first.' };
@@ -101,32 +134,47 @@ async function sendItem(me, body) {
   if (!who) return { error: "That isn't a player ID. It looks like B-972-152." };
   const link = String(body.link || '').trim();
   if (!LINK.test(link)) return { error: 'Paste the link of the Discord message where they won it. Right-click the message, then Copy Message Link.' };
-  const number = Number(await redis.command('INCR', NEXT_KEY));
+  const now = await load(true);
+  const name = nameOf(now.names, item);
   const field = `${who.id}|${item.id}`;
-  if (Number(await redis.command('HSETNX', GRANTS_KEY, field, String(number))) !== 1) return { error: `${who.id} already has ${item.name}.` };
-  const order = { number, key: me.key, league: me.league, by: me.name, player: who.id, item: item.id, itemName: item.name, link, at: Date.now(), got: 0, taken: 0 };
-  try { await redis.command('HSET', ORDERS_KEY, String(number), JSON.stringify(order)); }
-  catch (error) { await redis.command('HDEL', GRANTS_KEY, field).catch(() => {}); throw error; } // never an item without an order
-  finally { forget(); }
+  if (now.items.get(who.id)?.has(item.id)) return { error: `${who.id} already has ${name}.` };
+  const number = Number(await redis.command('INCR', NEXT_KEY));
+  if (Number(await redis.command('HSETNX', WAITING_KEY, field, String(number))) !== 1) return { error: `${name} for ${who.id} is already pending.` };
+  const order = { number, key: me.key, league: me.league, by: me.name, player: who.id, item: item.id, itemName: name, link, at: Date.now(), status: 'pending', answer: '', answered: 0, got: 0, taken: 0 };
+  try { await writeOrder(order); }
+  catch (error) { await redis.command('HDEL', WAITING_KEY, field).catch(() => {}); throw error; } // never waiting without an order
   return { ok: true, order };
 }
 
-async function readOrder(number) {
-  const raw = /^\d{1,9}$/.test(String(number)) && (await redis.command('HGET', ORDERS_KEY, String(number)));
-  return raw ? JSON.parse(raw) : null;
-}
+/* The owner's answer. Accepting puts the item in the player's locker. */
+const decide = (body) => inLine(async () => {
+  if (!['accepted', 'declined'].includes(body.status)) return { error: 'Accept or decline it.' };
+  const order = await readOrder(body.number);
+  if (!order) return { error: 'That order does not exist.' };
+  if (order.status !== 'pending') return { error: 'You already answered this one.' };
+  const field = `${order.player}|${order.item}`;
+  if (body.status === 'accepted') {
+    if (!findItem(order.item)) return { error: 'That item is not in the game any more.' };
+    const first = Number(await redis.command('HSETNX', GRANTS_KEY, field, String(order.number))) === 1;
+    if (!first && String(await redis.command('HGET', GRANTS_KEY, field)) !== String(order.number)) return { error: `${order.player} already has it.` };
+  }
+  Object.assign(order, { status: body.status, answer: (typeof body.answer === 'string' ? body.answer : '').replace(/\s+/g, ' ').trim().slice(0, 200), answered: Date.now() });
+  try { await writeOrder(order); await redis.command('HDEL', WAITING_KEY, field); } finally { forget(); }
+  return { ok: true, order };
+});
 
-async function takeBack(number) {
+const takeBack = (number) => inLine(async () => {
   const order = await readOrder(number);
   if (!order) return { error: 'That order does not exist.' };
+  if (order.status === 'pending' || order.status === 'declined') return { error: 'They never got that one.' };
   if (order.taken) return { ok: true, order };
   const field = `${order.player}|${order.item}`;
   if (String(await redis.command('HGET', GRANTS_KEY, field)) === String(order.number)) await redis.command('HDEL', GRANTS_KEY, field);
   order.taken = Date.now();
-  await redis.command('HSET', ORDERS_KEY, String(order.number), JSON.stringify(order));
+  await writeOrder(order);
   forget();
   return { ok: true, order };
-}
+});
 
 /* What the game asks. Only the game knows the long ID, so only then the order counts as arrived. */
 const told = new Set();
@@ -140,12 +188,12 @@ async function forGame(body) {
       if (told.has(number)) continue;
       told.add(number);
       try {
-        const order = await readOrder(number);
-        if (order && !order.got && !order.taken) await redis.command('HSET', ORDERS_KEY, number, JSON.stringify({ ...order, got: Date.now() }));
+        await inLine(async () => { const order = await readOrder(number); if (order && !order.got && !order.taken) await writeOrder({ ...order, got: Date.now() }); });
       } catch { told.delete(number); }
     }
   }
-  return { ok: true, badges: (now.people.get(who.id) || { badges: [] }).badges, items: [...mine.keys()].filter(findItem) };
+  const has = [...mine.keys()].filter(findItem);
+  return { ok: true, badges: (now.people.get(who.id) || { badges: [] }).badges, items: has, names: has.map((id) => ({ id, name: nameOf(now.names, findItem(id)) })) };
 }
 
-module.exports = { itemsOf, people, setBadge, orders, sendItem, takeBack, forGame };
+module.exports = { itemsOf, shownItems, rename, people, setBadge, orders, sendItem, decide, takeBack, forGame };

@@ -31,27 +31,37 @@
       <button id="logout" class="plain" type="button">Log out</button>
     </header>
     <main class="page">
-      <h1 id="hello"></h1>
+      <div class="hello"><img id="crest" alt="" width="72" height="72" hidden><h1 id="hello"></h1></div>
 
       <section id="league" hidden>
-        <form id="send" class="send" novalidate>
-          <fieldset><legend>Pick the item</legend><div id="items" class="items"></div><p id="no-items" class="empty" hidden></p></fieldset>
-          <div class="fields">
-            <div><label for="send-id">Player ID</label><input id="send-id" type="text" placeholder="B-972-152" autocomplete="off" spellcheck="false" maxlength="12"><small>They find it in the game: menu, Profile.</small></div>
-            <div><label for="send-link">Discord message link</label><input id="send-link" type="url" placeholder="https://discord.com/channels/…" autocomplete="off" spellcheck="false" maxlength="140"><small>The message that shows how they won it.</small></div>
+        <p id="no-items" class="empty" hidden></p>
+        <div id="stage" class="stage">
+          <div class="show"><canvas id="spin" width="880" height="880" role="img"></canvas><p class="hint">Drag to turn it round</p></div>
+          <div class="deal">
+            <div id="title" class="title"><h2 id="item-name"></h2><button id="rename-open" class="plain" type="button">Rename</button></div>
+            <form id="rename" class="rename" hidden novalidate>
+              <label for="new-name">New name, also in the game</label><input id="new-name" type="text" maxlength="22" autocomplete="off">
+              <div><button class="go" type="submit">Save name</button><button id="rename-close" class="plain" type="button">Cancel</button></div>
+            </form>
+            <p id="item-text" class="dim"></p>
+            <p id="rename-note" class="note" role="status"></p>
+            <form id="send" novalidate>
+              <label for="send-id">Player ID of the winner</label><input id="send-id" type="text" placeholder="B-972-152" autocomplete="off" spellcheck="false" maxlength="12"><small>They find it in the game: menu, Profile.</small>
+              <label for="send-link">Discord message that shows how they won</label><input id="send-link" type="url" placeholder="https://discord.com/channels/…" autocomplete="off" spellcheck="false" maxlength="140">
+              <button class="go" type="submit">Send it</button>
+              <p id="send-note" class="note" role="status">The owner accepts it first. Then it goes to their locker.</p>
+            </form>
           </div>
-          <button class="go" type="submit">Send to their locker</button>
-          <p id="send-note" class="note" role="status"></p>
-        </form>
-        <h2>Sent</h2><div id="league-orders"></div>
+        </div>
+        <div id="rail" class="rail" role="group" aria-label="Pick an item"></div>
+        <div class="deliveries"><h2>Deliveries</h2><p id="tally" class="dim"></p></div>
+        <ul id="sent" class="sent"></ul>
       </section>
 
       <section id="ask" class="two" hidden>
         <form id="ask-form" class="box" novalidate>
           <h2>Request an item</h2>
-          <label for="ask-file">Picture of your design</label>
-          <input id="ask-file" class="file" type="file" accept="image/png,image/jpeg,image/webp">
-          <img id="ask-preview" class="preview" alt="Your design" hidden>
+          <div class="drop"><input id="ask-file" type="file" accept="image/png,image/jpeg,image/webp" aria-labelledby="drop-text"><img id="ask-preview" alt="Your design" hidden><span id="drop-text">Drop your design here, or tap to choose a picture</span></div>
           <label for="ask-name">Item name</label><input id="ask-name" type="text" autocomplete="off" maxlength="30">
           <label for="ask-type">What is it?</label><select id="ask-type"></select>
           <label for="ask-text">Anything we should know (optional)</label><textarea id="ask-text" rows="3" maxlength="300"></textarea>
@@ -62,6 +72,8 @@
       </section>
 
       <section id="orders" hidden>
+        <div id="answer-box"><h2>Waiting for you</h2><ul id="to-answer" class="asks"></ul></div>
+        <h2>All orders</h2>
         <div class="bar"><input id="find" type="search" placeholder="Search player, item or league" aria-label="Search orders" autocomplete="off"><span id="count"></span></div>
         <div id="all-orders"></div>
       </section>
@@ -94,5 +106,6 @@
       </section>
     </main>
   </div>
+  <p id="toast" class="toast" role="status" hidden></p>
 </body>
 </html>

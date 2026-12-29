@@ -10,7 +10,7 @@ const fk = require('./firstkick');
 const requests = require('./requests');
 
 const PORT = Number(process.env.PORT) || 3000;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.ttf': 'font/ttf' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf' };
 const SAFE = {
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
@@ -19,7 +19,7 @@ const SAFE = {
 
 /* Only these files can be opened. */
 const files = new Map([['/', 'index.html'], ['/index.html', 'index.html'], ['/owner', 'index.html'], ['/owner.html', 'index.html'], ['/site.css', 'site.css'], ['/site.js', 'site.js'], ['/assets/logo.png', 'assets/logo.png']]);
-for (const dir of ['badges', 'items', 'fonts']) {
+for (const dir of ['badges', 'items', 'fonts', 'leagues', 'spin']) {
   const full = path.join(__dirname, 'assets', dir);
   if (fs.existsSync(full)) for (const f of fs.readdirSync(full)) if (TYPES[path.extname(f)]) files.set(`/assets/${dir}/${f}`, `assets/${dir}/${f}`);
 }
@@ -86,12 +86,14 @@ async function api(request, response, route) {
   }
   if (call === 'POST /api/owner/badge') return answer(await fk.setBadge(body));
   if (call === 'POST /api/owner/review') return answer(await requests.review(body));
+  if (call === 'POST /api/owner/order') return answer(await fk.decide(body));
   if (call === 'POST /api/owner/take') return answer(await fk.takeBack(body.number));
   if (call === 'POST /api/owner/league') { const error = await auth.saveLeague(body); return answer(error ? { error } : { ok: true }); }
   if (call === 'POST /api/owner/league/stop') { const error = await auth.stopLeague(String(body.key)); return answer(error ? { error } : { ok: true }); }
 
-  if (call === 'GET /api/league') return send(response, 200, { ok: true, items: fk.itemsOf(me.key), orders: await fk.orders(me.key), requests: await requests.list(me.key), types: requests.TYPES });
+  if (call === 'GET /api/league') return send(response, 200, { ok: true, items: await fk.shownItems(me.key), orders: await fk.orders(me.key), requests: await requests.list(me.key), types: requests.TYPES });
   if (call === 'POST /api/league/request') return answer(await requests.ask(me, body));
+  if (call === 'POST /api/league/rename') return answer(await fk.rename(me, body));
   if (call === 'POST /api/league/send') return answer(await fk.sendItem(me, body));
   return send(response, 404, { ok: false, error: 'Not found.' });
 }
@@ -103,7 +105,7 @@ http.createServer(async (request, response) => {
     const file = files.get(route);
     if (!file || request.method !== 'GET') { response.writeHead(404, { ...SAFE, 'Content-Type': 'text/plain; charset=utf-8' }); return response.end('Not found'); }
     const data = await fs.promises.readFile(path.join(__dirname, file));
-    response.writeHead(200, { ...SAFE, 'Content-Type': TYPES[path.extname(file)], 'Cache-Control': file.startsWith('assets/fonts') ? 'public, max-age=31536000' : 'no-cache' });
+    response.writeHead(200, { ...SAFE, 'Content-Type': TYPES[path.extname(file)], 'Cache-Control': file.startsWith('assets/fonts') ? 'public, max-age=31536000' : file.startsWith('assets/spin') || file.startsWith('assets/leagues') ? 'public, max-age=86400' : 'no-cache' });
     response.end(data);
   } catch (error) {
     console.error('Request error:', error.message);
