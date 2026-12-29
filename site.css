@@ -79,7 +79,7 @@ td a { color:var(--cyan); }
   td,td:last-child { display:flex; justify-content:space-between; gap:16px; padding:5px 0; border:0; text-align:right; } td::before { content:attr(data-t); color:var(--dim); }
 }
 #count { flex:none; }
-@media (max-width:560px) { .top { flex-wrap:wrap; justify-content:space-between; } .top nav { order:3; flex:1 0 100%; } .top nav button { flex:1; } }
+@media (max-width:560px) { .top { flex-wrap:wrap; justify-content:space-between; } .top nav { order:3; flex:1 0 100%; } .top nav { flex-wrap:wrap; overflow:visible; } .top nav button { flex:1 0 auto; padding:0 12px; } }
 
 /* ---------- Item requests ---------- */
 .asks { margin:0; padding:0; list-style:none; }
@@ -94,6 +94,14 @@ td a { color:var(--cyan); }
 @media (max-width:560px) { .ask,#ask .ask { grid-template-columns:96px minmax(0,1fr); gap:16px; } .answer { grid-column:1 / -1; } }
 
 /* ---------- A league's own page ---------- */
+/* Every league has its own colours. Without a line here it gets those of the game. */
+body[data-league=fvl] { --ink:#0e0708; --panel:#1b0e0f; --raised:#2a1618; --line:#512a2e; --violet:#c4283a; --violet-up:#de4557; --cyan:#ff9aa5; }
+body[data-league=ksl] { --ink:#070e0b; --panel:#0e1b15; --raised:#162a21; --line:#2a513f; --violet:#16774a; --violet-up:#1f945e; --cyan:#7fe0ae; }
+body[data-league=bfa] { --ink:#0e0a07; --panel:#1b130e; --raised:#2a1e16; --line:#51392a; --violet:#b04f12; --violet-up:#cb6420; --cyan:#ffb98a; }
+body[data-league=uvl] { --ink:#070d0e; --panel:#0e191b; --raised:#16272a; --line:#2a4a51; --violet:#0c7084; --violet-up:#148ca4; --cyan:#7fdcee; }
+body[data-league=vrfn] { --ink:#0e070c; --panel:#1b0e17; --raised:#2a1625; --line:#512a46; --violet:#ae2589; --violet-up:#c83fa3; --cyan:#ffa3e2; }
+body[data-league=vxl] { --ink:#07090e; --panel:#0e121b; --raised:#161c2a; --line:#2a3651; --violet:#2c5fd4; --violet-up:#4678ec; --cyan:#9dbdff; }
+body[data-league=luke] { --ink:#0e0d07; --panel:#1b180e; --raised:#2a2516; --line:#51482a; --violet:#80650a; --violet-up:#9c7c12; --cyan:#ffdf7a; }
 .hello { display:flex; align-items:center; gap:18px; }
 .stage { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:56px; align-items:center; }
 .show { position:relative; }

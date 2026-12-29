@@ -5,4 +5,11 @@
    { id: 'boot_fksl', name: 'FKSL boots', text: 'Short line about it' } */
 module.exports = {
   fksl: [],
+  fvl: [],
+  ksl: [],
+  bfa: [],
+  uvl: [],
+  vrfn: [],
+  vxl: [],
+  luke: [],
 };

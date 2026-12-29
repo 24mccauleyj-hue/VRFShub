@@ -16,9 +16,8 @@ const SESSION = 'firstkick:session:';
 const LEAGUES = 'firstkick:leagues';
 const IDLE_SECONDS = 60 * 60;
 const WINDOW_MS = 15 * 60 * 1000;
-const FIRST = {
-  fksl: { league: 'FKSL', manager: '', user: '', salt: '', hash: '' },
-};
+/* These are always on the owner page. More can be added there. The owner gives each one its login. */
+const FIRST = Object.fromEntries(['FKSL', 'FVL', 'KSL', 'BFA', 'UVL', 'VRFN', 'VXL', 'LUKE'].map((league) => [league.toLowerCase(), { league, manager: '', user: '', salt: '', hash: '' }]));
 
 const sha = (text) => crypto.createHash('sha256').update(String(text)).digest();
 const same = (a, b) => crypto.timingSafeEqual(sha(a), sha(b));
@@ -104,10 +103,10 @@ async function logout(request) {
 /* Make or change a league. An empty password keeps the old one. */
 async function saveLeague(body) {
   const clean = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
-  const league = clean(body.league, 24), manager = clean(body.manager, 24), user = clean(body.user, 24), pass = String(body.pass || '').trim();
+  const league = clean(body.league, 24), manager = clean(body.manager, 24) || league, user = clean(body.user, 24), pass = String(body.pass || '').trim();
   const key = body.key ? String(body.key) : league.toLowerCase().replace(/[^a-z0-9]/g, '');
   const all = await leagues();
-  if (!league || !manager || !key) return 'Type the league name and who runs it.';
+  if (!league || !key) return 'Type the league name.';
   if (!/^[a-z0-9]{1,24}$/.test(key) || (body.key && !Object.hasOwn(all, key))) return 'That league does not exist.';
   if (closed.has(key)) return 'That league was removed. Pick another name.';
   if (!body.key && Object.hasOwn(all, key)) return 'There is already a league with that name.';

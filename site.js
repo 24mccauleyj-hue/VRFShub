@@ -229,7 +229,7 @@
   $("badge-form").onsubmit = (e) => e.preventDefault();
   $("league-new").onclick = () => { edit(null); $("l-league").focus(); };
   $("league-form").onsubmit = (e) => { e.preventDefault(); once(async () => {
-    const name = $("l-manager").value.trim(), r = await call("/api/owner/league", { key: editing, league: $("l-league").value, manager: name, user: $("l-user").value, pass: $("l-pass").value });
+    const name = $("l-manager").value.trim() || $("l-league").value.trim(), r = await call("/api/owner/league", { key: editing, league: $("l-league").value, manager: name, user: $("l-user").value, pass: $("l-pass").value });
     if (!r.ok) return note("league-note", "bad", r.error); const user = $("l-user").value.trim(); await load(); edit(data.leagues.find((l) => l.user === user)); note("league-note", "good", `Saved. ${name} can log in now.`);
   }); };
   $("send").onsubmit = (e) => { e.preventDefault(); once(async () => {
