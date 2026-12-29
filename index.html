@@ -46,10 +46,27 @@
         <h2>Sent</h2><div id="league-orders"></div>
       </section>
 
+      <section id="ask" class="two" hidden>
+        <form id="ask-form" class="box" novalidate>
+          <h2>Request an item</h2>
+          <label for="ask-file">Picture of your design</label>
+          <input id="ask-file" class="file" type="file" accept="image/png,image/jpeg,image/webp">
+          <img id="ask-preview" class="preview" alt="Your design" hidden>
+          <label for="ask-name">Item name</label><input id="ask-name" type="text" autocomplete="off" maxlength="30">
+          <label for="ask-type">What is it?</label><select id="ask-type"></select>
+          <label for="ask-text">Anything we should know (optional)</label><textarea id="ask-text" rows="3" maxlength="300"></textarea>
+          <button class="go" type="submit">Send request</button>
+          <p id="ask-note" class="note" role="status"></p>
+        </form>
+        <div><h2>Your requests</h2><ul id="ask-list" class="asks"></ul></div>
+      </section>
+
       <section id="orders" hidden>
         <div class="bar"><input id="find" type="search" placeholder="Search player, item or league" aria-label="Search orders" autocomplete="off"><span id="count"></span></div>
         <div id="all-orders"></div>
       </section>
+
+      <section id="requests" hidden><ul id="review-list" class="asks"></ul></section>
 
       <section id="badges" class="two" hidden>
         <form id="badge-form" class="box" novalidate>

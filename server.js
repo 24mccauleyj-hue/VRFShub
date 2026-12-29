@@ -7,11 +7,12 @@ const fs = require('fs');
 const path = require('path');
 const auth = require('./auth');
 const fk = require('./firstkick');
+const requests = require('./requests');
 
 const PORT = Number(process.env.PORT) || 3000;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.ttf': 'font/ttf' };
 const SAFE = {
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
 };
@@ -27,12 +28,12 @@ function send(response, status, data, headers = {}) {
   response.writeHead(status, { ...SAFE, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
   response.end(JSON.stringify(data));
 }
-async function read(request) {
+async function read(request, most) {
   const chunks = [];
   let size = 0;
   for await (const c of request) {
     size += c.length;
-    if (size > 4000) throw new Error('too big');
+    if (size > most) throw new Error('too big');
     chunks.push(c);
   }
   const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
@@ -51,8 +52,11 @@ async function api(request, response, route) {
   if (!post && request.method !== 'GET') return send(response, 405, { ok: false, error: 'Wrong method.' });
   let body = {};
   if (post) {
+    // Only a league that is logged in may send something as big as a picture.
+    let most = 4000;
+    if (route === '/api/league/request') { const me = await auth.whoIs(request); if (me && me.role === 'league') most = 600 * 1024; }
     if (!own(request)) return send(response, 400, { ok: false, error: 'Bad request.' });
-    try { body = await read(request); } catch { return send(response, 400, { ok: false, error: 'That request was not valid.' }); }
+    try { body = await read(request, most); } catch { return send(response, 400, { ok: false, error: 'That request was not valid.' }); }
   }
   const answer = (data) => send(response, data.error ? 400 : 200, data.error ? { ok: false, error: data.error } : data);
   const call = `${request.method} ${route}`;
@@ -66,19 +70,28 @@ async function api(request, response, route) {
 
   const me = await auth.whoIs(request);
   if (call === 'GET /api/me') return send(response, 200, { ok: true, me });
+  const design = /^\/api\/design\/(\d{1,9})$/.exec(route);
+  if (design && !post) {
+    const p = me && (await requests.picture(me, design[1]));
+    if (!p) return send(response, me ? 404 : 401, { ok: false, error: 'Not found.' });
+    response.writeHead(200, { ...SAFE, 'Content-Type': p.type, 'Cache-Control': 'private, max-age=86400' });
+    return response.end(p.bytes);
+  }
   const owner = route.startsWith('/api/owner');
   if (owner ? !me || me.role !== 'owner' : !me || me.role !== 'league') return send(response, me ? 403 : 401, { ok: false, error: 'Log in first.' });
 
   if (call === 'GET /api/owner') {
-    const [people, leagues, orders] = await Promise.all([fk.people(), auth.leagues(), fk.orders()]);
-    return send(response, 200, { ok: true, people, orders, leagues: Object.entries(leagues).map(([key, l]) => ({ key, league: l.league, manager: l.manager, user: l.user, on: Boolean(l.hash), items: fk.itemsOf(key).length })) });
+    const [people, leagues, orders, asked] = await Promise.all([fk.people(), auth.leagues(), fk.orders(), requests.list()]);
+    return send(response, 200, { ok: true, people, orders, requests: asked, leagues: Object.entries(leagues).map(([key, l]) => ({ key, league: l.league, manager: l.manager, user: l.user, on: Boolean(l.hash), items: fk.itemsOf(key).length })) });
   }
   if (call === 'POST /api/owner/badge') return answer(await fk.setBadge(body));
+  if (call === 'POST /api/owner/review') return answer(await requests.review(body));
   if (call === 'POST /api/owner/take') return answer(await fk.takeBack(body.number));
   if (call === 'POST /api/owner/league') { const error = await auth.saveLeague(body); return answer(error ? { error } : { ok: true }); }
   if (call === 'POST /api/owner/league/stop') { const error = await auth.stopLeague(String(body.key)); return answer(error ? { error } : { ok: true }); }
 
-  if (call === 'GET /api/league') return send(response, 200, { ok: true, items: fk.itemsOf(me.key), orders: await fk.orders(me.key) });
+  if (call === 'GET /api/league') return send(response, 200, { ok: true, items: fk.itemsOf(me.key), orders: await fk.orders(me.key), requests: await requests.list(me.key), types: requests.TYPES });
+  if (call === 'POST /api/league/request') return answer(await requests.ask(me, body));
   if (call === 'POST /api/league/send') return answer(await fk.sendItem(me, body));
   return send(response, 404, { ok: false, error: 'Not found.' });
 }

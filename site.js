@@ -2,7 +2,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const BADGES = { verified: "Verified", owner: "Owner", coowner: "Co-owner", bod: "BOD", developer: "Developer" };
-  let me = null, data = null, tab = "orders", picked = null, editing = null, busy = false;
+  let me = null, data = null, tab = "", picked = null, editing = null, busy = false;
 
   function make(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function picture(src, alt) { const i = make("img"); i.src = src; i.alt = alt; return i; }
@@ -96,15 +96,49 @@
     $("league-orders").replaceChildren(table(data.orders, false, "You haven't sent anything yet."));
   }
 
+  /* ---------- Item requests ---------- */
+  const STATE = { pending: "Pending", accepted: "Accepted", declined: "Declined" };
+  function card(r, owner) {
+    const li = make("li", "ask"), a = make("a"), box = make("div"); a.href = `/api/design/${r.number}`; a.target = "_blank"; a.rel = "noopener"; a.append(picture(a.href, `Design of ${r.name}, opens full size`));
+    box.append(make("p", "state " + r.status, STATE[r.status]), make("h3", "", r.name), make("p", "dim", (owner ? `${r.league}, ${r.by}. ` : "") + `${r.type}, ${when(r.at)}`)); if (r.text) box.append(make("p", "", r.text)); if (r.answer) box.append(make("p", "dim", `${owner ? "You said" : "Answer"}: ${r.answer}`));
+    if (owner) {
+      const line = make("div", "answer"), why = make("input"); why.type = "text"; why.maxLength = 200; why.placeholder = "Message to them (optional)"; why.setAttribute("aria-label", `Message about ${r.name}`);
+      const button = (status, text, cls) => { if (r.status === status) return; const b = make("button", cls, text); b.type = "button"; b.onclick = () => once(async () => { const q = await call("/api/owner/review", { number: r.number, status, answer: why.value }); if (!q.ok) return alert(q.error); await load(); }); line.append(b); };
+      line.append(why); button("accepted", "Accept", "go"); button("declined", "Decline", "go no"); box.append(line);
+    }
+    li.append(a, box); return li;
+  }
+  function drawRequests() {
+    const list = [...data.requests].sort((a, b) => (b.status === "pending") - (a.status === "pending"));
+    $("review-list").replaceChildren(...(list.length ? list.map((r) => card(r, true)) : [make("li", "empty", "No league has asked for an item yet.")]));
+  }
+  let design = null, shown = "";
+  function drawAsk() {
+    if (!$("ask-type").options.length) $("ask-type").append(...["Pick one", ...data.types].map((t, i) => { const o = make("option", "", t); o.value = i ? t : ""; return o; }));
+    $("ask-list").replaceChildren(...(data.requests.length ? data.requests.map((r) => card(r, false)) : [make("li", "empty", "You haven't asked for an item yet.")]));
+  }
+  /* Phone photos are huge: make them smaller here, before they are sent. */
+  async function shrink(file) {
+    const image = await createImageBitmap(file); let side = 1400;
+    for (;;) {
+      const k = Math.min(1, side / Math.max(image.width, image.height)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(image.width * k)); c.height = Math.max(1, Math.round(image.height * k)); c.getContext("2d").drawImage(image, 0, 0, c.width, c.height);
+      const blob = await new Promise((done) => c.toBlob(done, "image/webp", 0.88)); if (blob && (blob.size < 400 * 1024 || side < 300)) return blob; side = Math.round(side * 0.75);
+    }
+  }
+  function preview(blob) { if (shown) URL.revokeObjectURL(shown); shown = blob ? URL.createObjectURL(blob) : ""; $("ask-preview").hidden = !blob; if (blob) $("ask-preview").src = shown; else $("ask-preview").removeAttribute("src"); }
+  const base64 = (blob) => new Promise((done, fail) => { const f = new FileReader(); f.onload = () => done(f.result.split(",")[1]); f.onerror = fail; f.readAsDataURL(blob); });
+
   /* ---------- Pages ---------- */
-  const TABS = { orders: ["Orders", drawOrders], badges: ["Badges", drawBadges], leagues: ["Leagues", drawLeagues] };
+  const OWNER = { orders: ["Orders", drawOrders], requests: ["Requests", drawRequests], badges: ["Badges", drawBadges], leagues: ["Leagues", drawLeagues] };
+  const LEAGUE = { league: ["Send items", drawLeague], ask: ["Request an item", drawAsk] };
   function draw() {
     $("login").hidden = Boolean(me); $("app").hidden = !me; document.title = me ? (me.role === "owner" ? "Owner" : me.league) + " · FIRST KICK" : "FIRST KICK";
     if (!me) { data = null; return; }
-    const owner = me.role === "owner"; $("hello").textContent = owner ? TABS[tab][0] : `Welcome, ${me.name}`;
-    $("tabs").replaceChildren(...(owner ? Object.keys(TABS).map((k) => { const b = make("button", "", TABS[k][0]); b.type = "button"; if (k === tab) b.setAttribute("aria-current", "page"); b.onclick = () => { tab = k; draw(); }; return b; }) : [make("strong", "", me.league + " dashboard")]));
-    $("league").hidden = owner; for (const k in TABS) $(k).hidden = !owner || k !== tab;
-    if (data) { if (owner) TABS[tab][1](); else drawLeague(); }
+    const owner = me.role === "owner", tabs = owner ? OWNER : LEAGUE; if (!Object.hasOwn(tabs, tab)) tab = Object.keys(tabs)[0];
+    const waiting = owner && data ? data.requests.filter((r) => r.status === "pending").length : 0; $("hello").textContent = owner ? tabs[tab][0] : `Welcome, ${me.name}`;
+    $("tabs").replaceChildren(...Object.keys(tabs).map((k) => { const b = make("button", "", tabs[k][0] + (k === "requests" && waiting ? ` (${waiting})` : "")); b.type = "button"; if (k === tab) b.setAttribute("aria-current", "page"); b.onclick = () => { tab = k; draw(); }; return b; }));
+    for (const k of [...Object.keys(OWNER), ...Object.keys(LEAGUE)]) $(k).hidden = k !== tab;
+    if (data) tabs[tab][1]();
   }
   async function load() { const r = await call(me.role === "owner" ? "/api/owner" : "/api/league"); if (r.ok && me) { data = r; draw(); } return r; }
   async function start() { const r = await call("/api/me"); me = r.me || null; draw(); if (!r.ok) note("login-note", "bad", r.error); if (me) { await load(); if (data && data.leagues) edit(data.leagues.find((l) => !l.on)); } else $("user").focus(); }
@@ -122,6 +156,15 @@
   $("send").onsubmit = (e) => { e.preventDefault(); once(async () => {
     const r = await call("/api/league/send", { item: picked, id: $("send-id").value, link: $("send-link").value });
     if (!r.ok) return note("send-note", "bad", r.error); $("send-id").value = $("send-link").value = ""; await load(); note("send-note", "good", `${r.order.itemName} is on its way to ${r.order.player}.`);
+  }); };
+  $("ask-file").onchange = async () => {
+    const f = $("ask-file").files[0]; design = null; preview(null); note("ask-note", "", ""); if (!f) return;
+    try { const small = await shrink(f); if ($("ask-file").files[0] !== f) return; design = small; preview(small); } catch (_) { $("ask-file").value = ""; note("ask-note", "bad", "That file can't be opened as a picture. Use PNG, JPG or WebP."); }
+  };
+  $("ask-form").onsubmit = (e) => { e.preventDefault(); once(async () => {
+    if (!design) return note("ask-note", "bad", "Add a picture of your design.");
+    note("ask-note", "", "Sending…"); const r = await call("/api/league/request", { name: $("ask-name").value, type: $("ask-type").value, text: $("ask-text").value, picture: await base64(design) });
+    if (!r.ok) return note("ask-note", "bad", r.error); $("ask-form").reset(); design = null; preview(null); await load(); note("ask-note", "good", `${r.request.name} is sent. It stays pending until the owner answers.`);
   }); };
   setInterval(() => { if (me && data && !busy && !document.hidden && (me.role === "league" || tab === "orders")) load(); }, 20000);
   start();
