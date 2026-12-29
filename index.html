@@ -3,244 +3,79 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#e10600">
-  <meta name="description" content="VRFS Hub brings player lookup, locker tools and live chat together for the VRFS community.">
-  <title>VRFS Hub — The players’ room</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,100..125,400..900;1,100..125,400..900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/look.css">
-  <style>
-/* Easter egg: @aless_ string hanging from the VRFS logo */
-.hub-brand .logo-egg {
-  position: relative;
-  display: inline-block;
-  line-height: 0;
-}
-.hub-brand .logo-egg img { display: block; }
-
-/* hidden by default */
-.hub-brand .logo-egg .egg-string {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  width: 2px;
-  height: 0;
-  margin: 0 0 0 -1px;
-  padding: 0;
-  display: block;
-  visibility: hidden;
-  background: linear-gradient(to bottom, rgba(255,255,255,.2), rgba(255,255,255,.75));
-  pointer-events: none;
-  z-index: 50;
-  /* leaving: shoots back up fast, then hides */
-  transition: height .16s cubic-bezier(.5, 0, 1, .5), visibility 0s .16s;
-}
-
-.hub-brand .logo-egg .egg-tag {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  display: block;
-  padding: .28rem .6rem;
-  text-align: center;
-  border: 1px solid rgba(255,255,255,.28);
-  border-radius: 8px;
-  background: rgba(20,20,23,.95);
-  color: #fff;
-  font: 600 .8rem/1 "Inter", system-ui, sans-serif;
-  letter-spacing: .02em;
-  text-transform: none;
-  white-space: nowrap;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity .1s, visibility 0s .1s;
-}
-
-.hub-brand .logo-egg .egg-tag .egg-sep {
-  display: inline-block;
-  width: 1px;
-  height: .9em;
-  margin: 0 .55rem;
-  vertical-align: -.1em;
-  background: rgba(255,255,255,.4);
-}
-.hub-brand .logo-egg .egg-tag b { font-weight: 700; color: #e4e4e7; }
-.hub-brand .logo-egg .egg-tag .egg-sub {
-  display: block;
-  margin-top: .35rem;
-  padding-top: .35rem;
-  border-top: 1px solid rgba(255,255,255,.25);
-  font-size: .7rem;
-  font-weight: 600;
-  color: #c8c8ce;
-}
-
-/* only on hover: string drops with a little bounce */
-.hub-brand .logo-egg:hover .egg-string {
-  height: 8px;
-  visibility: visible;
-  transition: height .6s cubic-bezier(.34, 1.56, .64, 1), visibility 0s;
-}
-.hub-brand .logo-egg:hover .egg-tag {
-  opacity: 1;
-  visibility: visible;
-  transition: opacity .2s .15s, visibility 0s .15s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hub-brand .logo-egg .egg-string,
-  .hub-brand .logo-egg .egg-tag { transition-duration: .001ms !important; }
-}
-  </style>
-  <script src="/hub.js" defer></script>
-  <script src="/account.js" defer></script>
-  <script src="/password.js" defer></script>
-  <script src="/pitch.js" defer></script>
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex">
+  <title>FIRST KICK</title>
+  <link rel="icon" href="/assets/logo.png">
+  <link rel="stylesheet" href="/site.css">
+  <script src="/site.js" defer></script>
 </head>
-<body class="home">
-  <header class="hub-header">
-    <a class="hub-brand" href="/" aria-label="VRFS Hub home">
-      <span class="logo-egg">
-        <img src="assets/img/vrfs-logo.png" alt="VRFS">
-        <span class="egg-string" aria-hidden="true">
-          <span class="egg-tag">@aless_<i class="egg-sep"></i><b>W guy</b><span class="egg-sub">jay w guy</span></span>
-        </span>
-      </span>
-      <span class="hub-brand__hub">Hub</span>
-    </a>
-    <nav class="hub-nav" aria-label="Main navigation">
-      <a href="/" aria-current="page">Home</a>
-      <a href="/lookup">Player lookup</a>
-      <a href="/locker">Locker checker</a>
-      <a href="/tournaments">Tournaments</a>
-      <a href="/chat">Live chat</a>
-    </nav>
-    <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="false">
-      <svg class="sound-icon sound-icon--off" viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m17 9 5 6m0-6-5 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-      <svg class="sound-icon sound-icon--on" viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 9a5 5 0 0 1 0 6m2.5-8.5a8.5 8.5 0 0 1 0 11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-      <span id="sound-label">SOUND OFF</span>
-    </button>
-  </header>
-
-  <main>
-    <section class="kickoff on-red">
-      <div class="wrap">
-        <h1><span class="line"><span>Your game.</span></span> <span class="line"><span>Your hub.</span></span></h1>
-        <p>Player lookups, locker checks, tournaments and live chat, all pitch-side. Pick a tool and get straight to it.</p>
-        <div class="kickoff__go">
-          <a class="btn btn--white" href="/lookup">Find a player</a>
-          <button type="button" class="btn btn--line" onclick="document.getElementById('links').showModal()">VRFS official websites</button>
-        </div>
-      </div>
-      <div class="pitch">
-        <canvas aria-hidden="true"></canvas>
-        <a href="/lookup">Player lookup</a>
-        <a href="/locker">Locker checker</a>
-        <a href="/chat">Live chat</a>
-      </div>
-    </section>
-
-    <section id="tools" class="tool">
-      <div class="wrap tool__grid">
-        <div data-reveal>
-          <h2>Player lookup</h2>
-          <p>Search by numeric VRFS ID and bring up a player’s username and profile picture.</p>
-          <a class="btn" href="/lookup">Look someone up</a>
-        </div>
-        <div class="scan" aria-hidden="true">
-          <span class="scan__id"><b>123456789</b></span>
-          <div class="scan__card">
-            <svg viewBox="0 0 118 120"><path d="M6 120c0-30 20-44 53-44s53 14 53 44Z" fill="#fff"/><path d="M59 76c33 0 53 14 53 44H76Z" fill="#dedede"/><circle cx="59" cy="42" r="30" fill="#8d5a3a"/><path d="M29 40a30 30 0 0 1 60 0Z" fill="#1c1210"/><rect x="36" y="34" width="50" height="25" rx="8" fill="#111"/><rect x="72" y="40" width="7" height="13" rx="2" fill="#fff"/></svg>
-            <div><i></i><i></i></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="tool tool--locker">
-      <div class="wrap tool__grid">
-        <div data-reveal>
-          <strong class="big count" data-count>2,416</strong>
-        </div>
-        <div data-reveal>
-          <h2>Locker checker</h2>
-          <p>Browse all 2,416 items and see what the VRFS service reports for a player.</p>
-          <a class="btn" href="/locker">Browse the locker</a>
-          <p class="note">Custom items, especially balls, can show false positives.</p>
-        </div>
-      </div>
-      <div class="rail" aria-hidden="true"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/def_ball_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u16_b_2.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/def_ball_3.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u25_b_2.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u10_ball_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u57_v_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u91_ball_9.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u76_b_5.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u10_ball_4.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u87_b_9.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/def_ball_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u16_b_2.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/def_ball_3.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u25_b_2.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u10_ball_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u57_v_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u91_ball_9.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u76_b_5.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u10_ball_4.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u87_b_9.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"></div>
-      <div class="rail rail--back" aria-hidden="true"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u61_b_2.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u10_ball_5.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/def_b_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u16_ts_18.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u12_ball_2.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u39_b_8.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u85_v_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u43_ball_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u17_ts_17.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/def_ball_4.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u61_b_2.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u10_ball_5.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/def_b_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u16_ts_18.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u12_ball_2.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u39_b_8.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u85_v_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u43_ball_1.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/u17_ts_17.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"><img src="https://vrfs.sebyplay.xyz/lockerchecker/assets/thumbs/def_ball_4.png" alt="" width="512" height="330" loading="lazy" onerror="this.remove()"></div>
-    </section>
-
-    <section class="tool tool--ink">
-      <div class="wrap tool__grid">
-        <ul class="talk" aria-hidden="true"><li>anyone on for a game?</li><li>give me 2 mins</li><li>need a keeper</li><li>I’ll go in goal</li></ul>
-        <div data-reveal>
-          <h2>Live chat</h2>
-          <p>Talk to other VRFS players in real time. Log in to send messages.</p>
-          <a class="btn" href="/chat">Open live chat</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="tool">
-      <div class="wrap tool__grid">
-        <div data-reveal>
-          <h2>Tournaments</h2>
-          <p>See what’s kicking off next, follow live scores, and look up your club’s stats and trophies.</p>
-          <a class="btn" href="/tournaments">See tournaments</a><a class="btn btn--line" href="/club">Find your club</a>
-        </div>
-        <div id="next-up" class="cups cups--home" hidden></div>
-      </div>
-    </section>
-
-    <section class="on-red"><p class="wrap soon"><strong>More tools are on the way.</strong> This hub will grow with the VRFS community.</p></section>
+<body>
+  <main id="login" class="login" hidden>
+    <img class="login-logo" src="/assets/logo.png" alt="FIRST KICK" width="1024" height="1024">
+    <form id="login-form" class="login-form" novalidate>
+      <h1>Log in</h1>
+      <label for="user">Username</label>
+      <input id="user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40">
+      <label for="pass">Password</label>
+      <input id="pass" type="password" autocomplete="current-password" maxlength="200">
+      <button class="go" type="submit">Log in</button>
+      <p id="login-note" class="note" role="alert"></p>
+    </form>
   </main>
 
-  <dialog id="links" class="links" aria-labelledby="links-title" onclick="if (event.target === this) this.close()">
-    <header>
-      <div><h2 id="links-title">Official websites</h2><p>VRFS pages, all in one place. Each opens in a new tab.</p></div>
-      <form method="dialog"><button>Close</button></form>
+  <div id="app" hidden>
+    <header class="top">
+      <img src="/assets/logo.png" alt="FIRST KICK" width="48" height="48">
+      <nav id="tabs"></nav>
+      <button id="logout" class="plain" type="button">Log out</button>
     </header>
-    <nav aria-label="Official VRFS links">
-      <a href="https://jerseys.vrfs.gg/" target="_blank" rel="noopener noreferrer"><strong>Jersey Editor</strong><small>Design your kit</small></a>
-      <a href="https://my.vrfs.gg/" target="_blank" rel="noopener noreferrer"><strong>Player Portal</strong><small>Your VRFS account</small></a>
-      <a href="https://vrfs.gg/club" target="_blank" rel="noopener noreferrer"><strong>Club Customiser</strong><small>Set up your club</small></a>
-      <a href="https://vrfs.gg/tournaments/" target="_blank" rel="noopener noreferrer"><strong>Tournament Tracker</strong><small>Follow competitions</small></a>
-      <a href="https://helpdesk.vrfs.gg/applications" target="_blank" rel="noopener noreferrer"><strong>CC Badge Application</strong><small>Apply for the badge</small></a>
-      <a href="https://docs.google.com/forms/d/1pHn7n-R-D0QQ95HZvayUtTC_Jr_EYNWbT5nhWixm-rw/viewform" target="_blank" rel="noopener noreferrer"><strong>CC Role Application</strong><small>Apply for the role</small></a>
-      <a href="https://helpdesk.vrfs.gg" target="_blank" rel="noopener noreferrer"><strong>Help Desk</strong><small>Get support from VRFS</small></a>
-    </nav>
-  </dialog>
+    <main class="page">
+      <h1 id="hello"></h1>
 
-  <footer class="hub-footer">
-    <div class="wrap">
-      <a class="hub-brand" href="/" aria-label="VRFS Hub home"><img src="/assets/img/vrfs-logo.png" alt="VRFS"><span class="hub-brand__hub">Hub</span></a>
-      <p>Made - Hodgy - The website is VC (part)</p>
-      <p>Fan-made community project. Not affiliated with VRFS. <a href="#terms">Terms of Service</a></p>
-    </div>
-  </footer>
-<script>
-/* The item count runs up when you reach it */
-if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  const node = document.querySelector("[data-count]");
-  const end = Number(node.textContent.replace(/,/g, ""));
-  new IntersectionObserver((entries, watcher) => {
-    if (!entries[0].isIntersecting) return;
-    watcher.disconnect();
-    const start = performance.now();
-    const step = (now) => {
-      const t = Math.min((now - start) / 1500, 1);
-      node.textContent = Math.round(end * (1 - Math.pow(1 - t, 4))).toLocaleString("en-GB");
-      if (t < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }).observe(node);
-}
-</script>
-<script src="/tournaments.js" defer></script>
+      <section id="league" hidden>
+        <form id="send" class="send" novalidate>
+          <fieldset><legend>Pick the item</legend><div id="items" class="items"></div><p id="no-items" class="empty" hidden></p></fieldset>
+          <div class="fields">
+            <div><label for="send-id">Player ID</label><input id="send-id" type="text" placeholder="B-972-152" autocomplete="off" spellcheck="false" maxlength="12"><small>They find it in the game: menu, Profile.</small></div>
+            <div><label for="send-link">Discord message link</label><input id="send-link" type="url" placeholder="https://discord.com/channels/…" autocomplete="off" spellcheck="false" maxlength="140"><small>The message that shows how they won it.</small></div>
+          </div>
+          <button class="go" type="submit">Send to their locker</button>
+          <p id="send-note" class="note" role="status"></p>
+        </form>
+        <h2>Sent</h2><div id="league-orders"></div>
+      </section>
+
+      <section id="orders" hidden>
+        <div class="bar"><input id="find" type="search" placeholder="Search player, item or league" aria-label="Search orders" autocomplete="off"><span id="count"></span></div>
+        <div id="all-orders"></div>
+      </section>
+
+      <section id="badges" class="two" hidden>
+        <form id="badge-form" class="box" novalidate>
+          <h2>Give a badge</h2>
+          <label for="badge-id">Player ID</label><input id="badge-id" type="text" placeholder="B-972-152" autocomplete="off" spellcheck="false" maxlength="12">
+          <label for="badge-name">Name, so you remember who it is</label><input id="badge-name" type="text" autocomplete="off" spellcheck="false" maxlength="24">
+          <div id="picks" class="picks" role="group" aria-label="Badges"></div>
+          <p id="badge-note" class="note" role="status">Tap a badge to give it. Tap it again to take it away.</p>
+        </form>
+        <div><h2>Players with a badge</h2><ul id="people" class="people"></ul></div>
+      </section>
+
+      <section id="leagues" class="two" hidden>
+        <form id="league-form" class="box" novalidate>
+          <h2 id="league-title">New league</h2>
+          <label for="l-league">League</label><input id="l-league" type="text" autocomplete="off" maxlength="24">
+          <label for="l-manager">Who runs it</label><input id="l-manager" type="text" autocomplete="off" maxlength="24">
+          <label for="l-user">Their username</label><input id="l-user" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="24">
+          <label for="l-pass">Their password</label><input id="l-pass" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="200">
+          <small id="l-hint"></small>
+          <button class="go" type="submit">Save login</button>
+          <p id="league-note" class="note" role="status"></p>
+        </form>
+        <div><h2>Leagues</h2><ul id="league-list" class="people"></ul><button id="league-new" class="plain" type="button">Add another league</button></div>
+      </section>
+    </main>
+  </div>
 </body>
 </html>
