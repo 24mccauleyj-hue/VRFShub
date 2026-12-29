@@ -33,7 +33,7 @@
   const card = make("section", "dash-panel fk");
   const form = make("form", "fk-form");
   form.noValidate = true;
-  const [idBox, id] = field("fk-id", "Player ID", "FK-AB2C-DE3F", 20);
+  const [idBox, id] = field("fk-id", "Player ID", "B-972-152", 20);
   const [nameBox, name] = field("fk-name", "Name (so you remember who it is)", "Optional", 24);
   const picks = make("div", "fk-picks");
   picks.setAttribute("role", "group");
@@ -68,7 +68,7 @@
 
   function draw() {
     const now = find();
-    const ready = same(id.value).length === 8;
+    const ready = /^([A-Z]\d{6}|[0-9A-Z]{8})$/.test(same(id.value));
     for (const [key, b] of buttons) {
       b.disabled = !ready;
       b.setAttribute("aria-pressed", String(Boolean(now && now.badges.includes(key))));
