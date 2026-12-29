@@ -15,7 +15,10 @@ const SESSION = 'firstkick:session:';
 const LEAGUES = 'firstkick:leagues';
 const IDLE_SECONDS = 60 * 60;
 const WINDOW_MS = 15 * 60 * 1000;
-const FIRST = { vlo: { league: 'VLO', manager: 'Capri Sun', user: '', salt: '', hash: '' } };
+const FIRST = {
+  vlo: { league: 'VLO', manager: 'Capri Sun', user: '', salt: '', hash: '' },
+  fksl: { league: 'FKSL', manager: '', user: '', salt: '', hash: '' },
+};
 
 const sha = (text) => crypto.createHash('sha256').update(String(text)).digest();
 const same = (a, b) => crypto.timingSafeEqual(sha(a), sha(b));

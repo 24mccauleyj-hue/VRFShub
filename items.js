@@ -5,4 +5,5 @@
    { id: 'vlo_boot', name: 'VLO boots', text: 'Short line about it' } */
 module.exports = {
   vlo: [],
+  fksl: [],
 };

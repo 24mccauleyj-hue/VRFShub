@@ -78,7 +78,7 @@
   }
   function drawLeagues() {
     $("league-list").replaceChildren(...data.leagues.map((l) => {
-      const li = make("li"), who = make("button", "who"); who.type = "button"; who.append(make("strong", "", l.league), make("small", "", `${l.manager}, ${l.on ? "logs in as " + l.user : "no login yet"}, ${l.items === 1 ? "1 item" : l.items + " items"}`)); who.onclick = () => { edit(l); $("l-user").focus(); }; li.append(who);
+      const li = make("li"), who = make("button", "who"); who.type = "button"; who.append(make("strong", "", l.league), make("small", "", `${l.manager || "Nobody runs it yet"}, ${l.on ? "logs in as " + l.user : "no login yet"}, ${l.items === 1 ? "1 item" : l.items + " items"}`)); who.onclick = () => { edit(l); $("l-user").focus(); }; li.append(who);
       if (l.on) { const off = make("button", "plain", "Turn off login"); off.type = "button"; off.onclick = () => { if (confirm(`${l.manager} can't log in any more until you set a new password. Turn it off?`)) once(async () => { await call("/api/owner/league/stop", { key: l.key }); await load(); edit(data.leagues.find((x) => x.key === l.key)); }); }; li.append(off); }
       return li;
     }));
