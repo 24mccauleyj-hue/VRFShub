@@ -102,7 +102,8 @@ body[data-league=bfa] { --ink:#0e0a07; --panel:#1b130e; --raised:#2a1e16; --line
 body[data-league=uvl] { --ink:#070d0e; --panel:#0e191b; --raised:#16272a; --line:#2a4a51; --violet:#0c7084; --violet-up:#148ca4; --cyan:#7fdcee; }
 body[data-league=vrfn] { --ink:#0e070c; --panel:#1b0e17; --raised:#2a1625; --line:#512a46; --violet:#ae2589; --violet-up:#c83fa3; --cyan:#ffa3e2; }
 body[data-league=vxl] { --ink:#0e0708; --panel:#1b0e0f; --raised:#2a1618; --line:#512a2e; --violet:#c4283a; --violet-up:#de4557; --cyan:#ff9aa5; }
-body[data-league=luke] { --ink:#0e0d07; --panel:#1b180e; --raised:#2a2516; --line:#51482a; --violet:#80650a; --violet-up:#9c7c12; --cyan:#ffdf7a; }
+body[data-league=luke] { --ink:#05070d; --panel:#0a101d; --raised:#111b30; --line:#1f3a68; --violet:#1658d6; --violet-up:#2a78f5; --cyan:#7cc6ff; }
+body[data-league=luke] #app { background:url(/assets/leagues/luke.webp) center 73px / max(1800px,100%) auto no-repeat; }
 .hello { display:flex; align-items:center; gap:18px; }
 .stage { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:56px; align-items:center; }
 .show { position:relative; }

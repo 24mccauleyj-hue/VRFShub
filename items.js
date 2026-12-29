@@ -16,5 +16,7 @@ module.exports = {
   uvl: [],
   vrfn: [],
   vxl: [],
-  luke: [],
+  luke: [
+    { id: 'boot_luke', name: 'LUKE galaxy boots', text: 'A whole galaxy, with a planet at the heel.' },
+  ],
 };
