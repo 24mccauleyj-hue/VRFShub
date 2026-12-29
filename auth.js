@@ -8,7 +8,7 @@ const { promisify } = require('util');
 const redis = require('./redis');
 
 const scrypt = promisify(crypto.scrypt);
-const OWNER_USER = 'owner';
+const OWNER_USER = 'riot'; // capital letters don't matter
 const OWNER_PASSWORD = (process.env.OWNER_PASSWORD || '').trim();
 const COOKIE = 'fk_session';
 const SESSION = 'firstkick:session:';
