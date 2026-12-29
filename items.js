@@ -5,7 +5,12 @@
    { id: 'boot_fksl', name: 'FKSL boots', text: 'Short line about it' } */
 module.exports = {
   fksl: [],
-  fvl: [],
+  fvl: [
+    { id: 'hat_fvl', name: 'FVL bucket hat', text: 'Arrows and stars all round, the badge in front.' },
+    { id: 'boot_fvl', name: 'FVL sock boots', text: 'A knitted sock with two white bands.' },
+    { id: 'boot_fvlroley', name: 'FVL Roley Fabi boots', text: 'No laces, and the names under the sole.' },
+    { id: 'mask_balaclava_fvl', name: 'FVL balaclava', text: 'Covers everything but your eyes.' },
+  ],
   ksl: [],
   bfa: [],
   uvl: [],
