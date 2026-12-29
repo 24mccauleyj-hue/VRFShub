@@ -718,3 +718,7 @@ module.exports = async function handleBadges(
     return true;
   }
 };
+
+// Also used by firstkick-api.js
+module.exports.isOwner = hasValidToken;
+module.exports.postAllowed = postAllowed;

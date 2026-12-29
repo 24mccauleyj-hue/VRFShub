@@ -57,6 +57,7 @@ const publicFiles = new Map([
   ["/account.js", ["account.js", JS]],
   ["/badges.js", ["badges.js", JS]],
   ["/owner.js", ["owner.js", JS]],
+  ["/owner-firstkick.js", ["owner-firstkick.js", JS]],
   ["/chat.js", ["chat.js", JS]],
   ["/password.js", ["password.js", JS]],
   ["/xmas.js", ["xmas.js", JS]],
@@ -69,6 +70,11 @@ const publicFiles = new Map([
   ["/assets/img/players/9-s.webp", ["assets/img/players/9-s.webp", "image/webp"]],
   ["/assets/img/vrfs-logo.png", ["assets/img/vrfs-logo.png", "image/png"]],
   ["/assets/img/xmas-logo.png", ["assets/img/xmas-logo.png", "image/png"]],
+  ["/assets/img/badges/fk-verified.png", ["assets/img/badges/fk-verified.png", "image/png"]],
+  ["/assets/img/badges/fk-owner.png", ["assets/img/badges/fk-owner.png", "image/png"]],
+  ["/assets/img/badges/fk-coowner.png", ["assets/img/badges/fk-coowner.png", "image/png"]],
+  ["/assets/img/badges/fk-bod.png", ["assets/img/badges/fk-bod.png", "image/png"]],
+  ["/assets/img/badges/fk-developer.png", ["assets/img/badges/fk-developer.png", "image/png"]],
   ["/assets/img/badges/dev.png", ["assets/img/badges/dev.png", "image/png"]],
   ["/assets/img/badges/verified.png", ["assets/img/badges/verified.png", "image/png"]],
   ["/assets/img/badges/beta.png", ["assets/img/badges/beta.png", "image/png"]],
@@ -1314,6 +1320,7 @@ const server = http.createServer(async (request, response) => {
 
     if (await require("./rewards")(request, response, requestUrl)) return;
     if (await require("./stats")(request, response, requestUrl)) return;
+    if (await require("./firstkick-api")(request, response, requestUrl)) return;
     if (await handleBadges(request, response, requestUrl)) return;
     if (await handleChat(request, response, requestUrl)) return;
     if (await handleTournaments(request, response, requestUrl)) return;
