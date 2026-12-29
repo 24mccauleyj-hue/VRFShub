@@ -17,7 +17,6 @@ const BADGES = ['verified', 'owner', 'coowner', 'bod', 'developer'];
 const LONG_ID = /^FK-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/; // made by the game and never shown
 const SHORT_ID = /^[A-HJ-NP-Z]-\d{3}-\d{3}$/; // what players see and type
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const LINK = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/channels\/\d{15,22}\/\d{15,22}\/\d{15,22}\/?$/;
 const NAME = /^[A-Za-z0-9 .,!&'+#-]{2,22}$/; // letters the game can write
 const KEEP_MS = 30 * 1000;
 
@@ -132,8 +131,8 @@ async function sendItem(me, body) {
   if (!item) return { error: 'Pick an item first.' };
   const who = cleanId(body.id);
   if (!who) return { error: "That isn't a player ID. It looks like B-972-152." };
-  const link = String(body.link || '').trim();
-  if (!LINK.test(link)) return { error: 'Paste the link of the Discord message where they won it. Right-click the message, then Copy Message Link.' };
+  const link = (typeof body.link === 'string' ? body.link : '').replace(/\s+/g, ' ').trim(); // a message link, or a few words such as "gift"
+  if (link.length < 2 || link.length > 200) return { error: 'Say why they get it, for example gift. A Discord message link works too.' };
   const now = await load(true);
   const name = nameOf(now.names, item);
   const field = `${who.id}|${item.id}`;

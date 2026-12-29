@@ -24,13 +24,13 @@
   const when = (t) => new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   function table(list, owner, none) {
     if (!list.length) return make("p", "empty", none);
-    const t = make("table"), head = make("tr"), body = make("tbody"), heads = [...(owner ? ["League", "Sent by"] : []), "Item", "Player", "Proof", "Sent", "Status", ...(owner ? [""] : [])];
+    const t = make("table"), head = make("tr"), body = make("tbody"), heads = [...(owner ? ["League", "Sent by"] : []), "Item", "Player", "Why", "Sent", "Status", ...(owner ? [""] : [])];
     heads.forEach((h) => head.append(make("th", "", h)));
     for (const o of list) {
       const row = make("tr"), cell = (name, x, cls) => { const d = make("td", cls); d.dataset.t = name; d.append(x); row.append(d); };
       if (owner) { cell("League", o.league); cell("Sent by", o.by); }
       cell("Item", o.itemName); cell("Player", o.player, "id");
-      const a = make("a", "", "Open message"); a.href = o.link; a.target = "_blank"; a.rel = "noopener noreferrer"; cell("Proof", a);
+      cell("Why", reason(o, "Open message"));
       cell("Sent", when(o.at));
       cell("Status", stateOf(o) === "accepted" ? "Accepted, waiting for their game" : LABEL[stateOf(o)], { locker: "got", taken: "gone", declined: "no", pending: "wait" }[stateOf(o)] || "");
       if (owner) {
@@ -47,6 +47,12 @@
     const w = $("find").value.trim().toLowerCase(), list = data.orders.filter((o) => !w || [o.player, plain(o.player), o.itemName, o.league, o.by].some((x) => x.toLowerCase().includes(w)));
     $("count").textContent = data.orders.length === 1 ? "1 order" : data.orders.length + " orders";
     $("all-orders").replaceChildren(table(list, true, w ? "No order matches that." : "Nothing has been sent yet. Every item a league sends comes here first, and you accept or decline it."));
+  }
+
+  /* Only a real Discord message link can be clicked. Anything else they typed is shown as plain text. */
+  function reason(o, text) {
+    if (!/^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/channels\/(?:\d{15,22}|@me)\/\d{15,22}\/\d{15,22}\/?$/.test(o.link)) return make("span", "why", o.link);
+    const a = make("a", "", text); a.href = o.link; a.target = "_blank"; a.rel = "noopener noreferrer"; return a;
   }
 
   /* ---------- Badges ---------- */
@@ -145,7 +151,7 @@
     const list = data.orders, count = (...k) => list.filter((o) => k.includes(stateOf(o))).length;
     $("tally").textContent = list.length ? `${count("pending")} pending, ${count("accepted", "locker")} accepted` : "";
     $("sent").replaceChildren(...(list.length ? list.map((o) => {
-      const k = stateOf(o), li = make("li", "parcel " + k), info = make("div", "parcel-what"), a = make("a", "", "Discord message"), way = make("ol", "way"), old = seen && seen.get(o.number); a.href = o.link; a.target = "_blank"; a.rel = "noopener noreferrer";
+      const k = stateOf(o), li = make("li", "parcel " + k), info = make("div", "parcel-what"), a = reason(o, "Discord message"), way = make("ol", "way"), old = seen && seen.get(o.number);
       info.append(make("strong", "", o.itemName), make("span", "id", o.player), a); if (seen && old !== k) li.classList.add("fresh");
       const steps = k === "declined" ? ["Sent", "Declined"] : k === "taken" ? ["Sent", "Accepted", "Taken back"] : ["Sent", k === "pending" ? "Pending" : "Accepted", "In their locker"], done = { pending: 1, accepted: 2, locker: 3, declined: 2, taken: 3 }[k];
       steps.forEach((t, i) => { const s = make("li", i < done ? "done" : i === done && k !== "declined" ? "now" : "", t); if (i === 1 && k === "pending") s.className = "now"; way.append(s); });
@@ -161,7 +167,7 @@
   function drawToAnswer() {
     const list = data.orders.filter((o) => o.status === "pending").reverse(); $("answer-box").hidden = !list.length;
     $("to-answer").replaceChildren(...list.map((o) => {
-      const li = make("li", "ask order"), box = make("div"), a = make("a", "", "Open the Discord message"), line = make("div", "answer"), why = make("input"); a.href = o.link; a.target = "_blank"; a.rel = "noopener noreferrer";
+      const li = make("li", "ask order"), box = make("div"), a = reason(o, "Open the Discord message"), line = make("div", "answer"), why = make("input");
       box.append(make("h3", "", `${o.itemName} for ${o.player}`), make("p", "dim", `${o.league}, sent by ${o.by}, ${when(o.at)}`)); const p = make("p"); p.append(a); box.append(p);
       why.type = "text"; why.maxLength = 200; why.placeholder = "Message to them (optional)"; why.setAttribute("aria-label", `Message about ${o.itemName} for ${o.player}`); line.append(why);
       for (const [status, text, cls] of [["accepted", "Accept", "go"], ["declined", "Decline", "go no"]]) { const b = make("button", cls, text); b.type = "button"; b.onclick = () => once(async () => { const r = await call("/api/owner/order", { number: o.number, status, answer: why.value }); if (!r.ok) alert(r.error); else toast(status === "accepted" ? `${o.itemName} is going to ${o.player}.` : `Declined ${o.itemName} for ${o.player}.`, status); await load(); }); line.append(b); }

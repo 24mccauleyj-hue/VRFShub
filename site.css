@@ -130,6 +130,7 @@ body[data-league=vlo] #app { background:url(/assets/leagues/vlo.webp) center 73p
 .pending .way .now:nth-child(2) { color:var(--warm); } .pending .way .now:nth-child(2)::before { border-color:var(--warm); animation:wait 1.6s ease-in-out infinite; }
 .locker .way .done:last-child { color:var(--good); } .locker .way .done:last-child::before { border-color:var(--good); background:var(--good); }
 .declined .way .done:last-child { color:var(--bad); } .declined .way .done:last-child::before { border-color:var(--bad); background:var(--bad); }
+.why { overflow-wrap:anywhere; }
 .taken { opacity:.6; }
 .fresh { animation:arrive .5s cubic-bezier(.2,.8,.2,1); }
 @keyframes wait { 50% { background:var(--warm); } }
