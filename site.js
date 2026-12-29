@@ -92,7 +92,7 @@
   }
 
   /* ---------- A league's own page ---------- */
-  const CRESTS = { vlo: "/assets/leagues/vlo-badge.webp" };
+  const CRESTS = {}; // league key: picture in /assets/leagues/
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   /* The item on the stage: 24 pictures of a full turn on one sheet. Drag it and it keeps rolling for a moment. */
   const show = (() => {

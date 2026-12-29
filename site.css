@@ -94,9 +94,6 @@ td a { color:var(--cyan); }
 @media (max-width:560px) { .ask,#ask .ask { grid-template-columns:96px minmax(0,1fr); gap:16px; } .answer { grid-column:1 / -1; } }
 
 /* ---------- A league's own page ---------- */
-body[data-league=vlo] { --violet:#1f4dff; --violet-up:#4169ff; --cyan:#7d9bff; --panel:#0c1020; --raised:#141b33; --line:#26335f; }
-body[data-league=vlo] .page { position:relative; }
-body[data-league=vlo] #app { background:url(/assets/leagues/vlo.webp) center 73px / max(1800px,100%) auto no-repeat; }
 .hello { display:flex; align-items:center; gap:18px; }
 .stage { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:56px; align-items:center; }
 .show { position:relative; }

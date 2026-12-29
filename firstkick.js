@@ -5,12 +5,13 @@
 
 const crypto = require('crypto');
 const redis = require('./redis');
+const closed = require('./closed');
 const itemList = process.env.TEST_ITEMS ? JSON.parse(process.env.TEST_ITEMS) : require('./items');
 
 const BADGES_KEY = 'firstkick:badges';
-const GRANTS_KEY = 'firstkick:grants'; // "B-972-152|vlo_boot" -> order number
+const GRANTS_KEY = 'firstkick:grants'; // "B-972-152|boot_fksl" -> order number
 const ORDERS_KEY = 'firstkick:orders'; // order number -> the order
-const WAITING_KEY = 'firstkick:waiting'; // "B-972-152|vlo_boot" -> number of the order the owner still has to answer
+const WAITING_KEY = 'firstkick:waiting'; // "B-972-152|boot_fksl" -> number of the order the owner still has to answer
 const NAMES_KEY = 'firstkick:item-names'; // item -> the name its league gave it
 const NEXT_KEY = 'firstkick:order-number';
 const BADGES = ['verified', 'owner', 'coowner', 'bod', 'developer'];
@@ -111,7 +112,7 @@ async function orders(league) {
   for (let i = 0; i < raw.length; i += 2) {
     try {
       const o = JSON.parse(raw[i + 1]);
-      if (!league || o.key === league) list.push({ ...o, status: o.status || 'accepted', itemName: nameOf(all, { id: o.item, name: o.itemName }) });
+      if (!closed.has(o.key) && (!league || o.key === league)) list.push({ ...o, status: o.status || 'accepted', itemName: nameOf(all, { id: o.item, name: o.itemName }) });
     } catch { /* skip a broken record */ }
   }
   return list.sort((a, b) => b.number - a.number);

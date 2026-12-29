@@ -3,6 +3,7 @@
 /* Items that a league asks for: a picture of the design, a name and what it is. The owner accepts or declines. */
 
 const redis = require('./redis');
+const closed = require('./closed');
 
 const LIST = 'firstkick:requests'; // number -> the request
 const PICTURE = 'firstkick:design:'; // + number -> the picture as base64
@@ -24,7 +25,7 @@ async function list(league) {
   const raw = await redis.command('HGETALL', LIST);
   const all = [];
   for (let i = 0; i < raw.length; i += 2) {
-    try { const r = JSON.parse(raw[i + 1]); if (!league || r.key === league) all.push(r); } catch { /* skip a broken record */ }
+    try { const r = JSON.parse(raw[i + 1]); if (!closed.has(r.key) && (!league || r.key === league)) all.push(r); } catch { /* skip a broken record */ }
   }
   return all.sort((a, b) => b.number - a.number);
 }

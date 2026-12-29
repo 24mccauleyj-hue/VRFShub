@@ -6,6 +6,7 @@
 const crypto = require('crypto');
 const { promisify } = require('util');
 const redis = require('./redis');
+const closed = require('./closed');
 
 const scrypt = promisify(crypto.scrypt);
 const OWNER_USER = 'riot'; // capital letters don't matter
@@ -16,7 +17,6 @@ const LEAGUES = 'firstkick:leagues';
 const IDLE_SECONDS = 60 * 60;
 const WINDOW_MS = 15 * 60 * 1000;
 const FIRST = {
-  vlo: { league: 'VLO', manager: 'Capri Sun', user: '', salt: '', hash: '' },
   fksl: { league: 'FKSL', manager: '', user: '', salt: '', hash: '' },
 };
 
@@ -28,6 +28,7 @@ async function leagues() {
   const raw = await redis.command('HGETALL', LEAGUES);
   const all = { ...FIRST };
   for (let i = 0; i < raw.length; i += 2) {
+    if (closed.has(raw[i])) continue;
     try { all[raw[i]] = JSON.parse(raw[i + 1]); } catch { /* skip a broken record */ }
   }
   return all;
@@ -108,6 +109,7 @@ async function saveLeague(body) {
   const all = await leagues();
   if (!league || !manager || !key) return 'Type the league name and who runs it.';
   if (!/^[a-z0-9]{1,24}$/.test(key) || (body.key && !Object.hasOwn(all, key))) return 'That league does not exist.';
+  if (closed.has(key)) return 'That league was removed. Pick another name.';
   if (!body.key && Object.hasOwn(all, key)) return 'There is already a league with that name.';
   if (!/^[A-Za-z0-9_.-]{3,24}$/.test(user)) return 'The username needs 3 to 24 letters or numbers, no spaces.';
   if (user.toLowerCase() === OWNER_USER || Object.entries(all).some(([k, l]) => k !== key && l.user.toLowerCase() === user.toLowerCase())) return 'That username is already used.';
