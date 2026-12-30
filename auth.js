@@ -128,4 +128,4 @@ async function stopLeague(key) {
   return null;
 }
 
-module.exports = { whoIs, login, logout, leagues, saveLeague, stopLeague };
+module.exports = { visitor, whoIs, login, logout, leagues, saveLeague, stopLeague };

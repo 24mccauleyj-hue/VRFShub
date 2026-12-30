@@ -91,6 +91,17 @@
         <div><h2>Players with a badge</h2><ul id="people" class="people"></ul></div>
       </section>
 
+      <section id="players" class="two" hidden>
+        <form id="ban-form" class="box" novalidate>
+          <h2>Ban a player</h2>
+          <label for="ban-id">Player ID</label><input id="ban-id" type="text" placeholder="B-972-152" autocomplete="off" spellcheck="false" maxlength="12">
+          <label for="ban-name">Name, so you remember who it is</label><input id="ban-name" type="text" autocomplete="off" spellcheck="false" maxlength="24">
+          <button class="go no" type="submit">Ban from online play</button>
+          <p id="ban-note" class="note" role="status">They can still play on their own.</p>
+        </form>
+        <div><h2>Banned and frozen</h2><ul id="case-list" class="people"></ul><h2>Your headsets</h2><p class="dim">Press LINK HEADSET in the owner menu of the game. Allow a headset only when its code is the same as the one you see in the game.</p><ul id="headset-list" class="people"></ul></div>
+      </section>
+
       <section id="leagues" class="two" hidden>
         <form id="league-form" class="box" novalidate>
           <h2 id="league-title">New league</h2>

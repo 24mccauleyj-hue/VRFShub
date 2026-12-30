@@ -8,6 +8,7 @@ const path = require('path');
 const auth = require('./auth');
 const fk = require('./firstkick');
 const requests = require('./requests');
+const sanctions = require('./sanctions');
 
 const PORT = Number(process.env.PORT) || 3000;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf' };
@@ -61,7 +62,15 @@ async function api(request, response, route) {
   const answer = (data) => send(response, data.error ? 400 : 200, data.error ? { ok: false, error: data.error } : data);
   const call = `${request.method} ${route}`;
 
-  if (call === 'POST /api/firstkick/badges') return answer(await fk.forGame(body));
+  if (call === 'POST /api/firstkick/badges') {
+    const [mine, state] = await Promise.all([fk.forGame(body), sanctions.state(body)]);
+    return answer(mine.error ? mine : { ...mine, banned: state.banned, frozen: state.frozen });
+  }
+  if (call === 'POST /api/firstkick/state') return answer(await sanctions.state(body));
+  if (call === 'POST /api/firstkick/owner') {
+    const r = await sanctions.fromHeadset(body, auth.visitor(request));
+    return send(response, r.error ? 403 : 200, r.error ? { ok: false, ...r } : r);
+  }
   if (call === 'POST /api/login') {
     const r = await auth.login(request, body.user, body.pass);
     return r.cookie ? send(response, 200, { ok: true }, { 'Set-Cookie': r.cookie }) : send(response, r.status, { ok: false, error: r.error });
@@ -81,9 +90,11 @@ async function api(request, response, route) {
   if (owner ? !me || me.role !== 'owner' : !me || me.role !== 'league') return send(response, me ? 403 : 401, { ok: false, error: 'Log in first.' });
 
   if (call === 'GET /api/owner') {
-    const [people, leagues, orders, asked] = await Promise.all([fk.people(), auth.leagues(), fk.orders(), requests.list()]);
-    return send(response, 200, { ok: true, people, orders, requests: asked, leagues: Object.entries(leagues).map(([key, l]) => ({ key, league: l.league, manager: l.manager, user: l.user, on: Boolean(l.hash), items: fk.itemsOf(key).length })) });
+    const [people, leagues, orders, asked, players] = await Promise.all([fk.people(), auth.leagues(), fk.orders(), requests.list(), sanctions.page()]);
+    return send(response, 200, { ok: true, people, orders, requests: asked, players, leagues: Object.entries(leagues).map(([key, l]) => ({ key, league: l.league, manager: l.manager, user: l.user, on: Boolean(l.hash), items: fk.itemsOf(key).length })) });
   }
+  if (call === 'POST /api/owner/headset') return answer(await sanctions.allow(body));
+  if (call === 'POST /api/owner/player') return answer(await sanctions.decide(body));
   if (call === 'POST /api/owner/badge') return answer(await fk.setBadge(body));
   if (call === 'POST /api/owner/review') return answer(await requests.review(body));
   if (call === 'POST /api/owner/order') return answer(await fk.decide(body));

@@ -175,6 +175,16 @@
     }));
   }
 
+  /* ---------- Banned players and the owner's headset ---------- */
+  function drawPlayers() {
+    const p = data.players, act = (text, cls, run) => { const b = make("button", cls, text); b.type = "button"; b.onclick = () => once(async () => { const r = await run(); if (!r.ok) alert(r.error); await load(); }); return b; };
+    const row = (name, small, ...buttons) => { const li = make("li"), who = make("div", "who"), has = make("span", "has"); who.append(make("strong", "", name), make("small", "id", small)); has.append(...buttons); li.append(who, has); return li; };
+    $("case-list").replaceChildren(...(p.cases.length ? p.cases.map((c) => row(c.name || "No name", `${c.id}, ${c.banned ? "banned" : "frozen"}`, act(c.banned ? "Unban" : "Unfreeze", "plain", () => call("/api/owner/player", { player: c.id, name: c.name, act: c.banned ? "unban" : "unfreeze" })))) : [make("li", "empty", "Nobody is banned or frozen.")]));
+    const on = p.headsets.map((h) => row(`Headset of ${h.id}`, `allowed ${when(h.at)}`, act("Remove", "plain", () => call("/api/owner/headset", { mark: h.mark, on: false }))));
+    const wait = p.asking.map((h) => row(`Code ${h.code}`, `asked by ${h.id}`, act("Allow", "go", () => call("/api/owner/headset", { mark: h.mark, on: true })), act("No", "go no", () => call("/api/owner/headset", { mark: h.mark, on: false }))));
+    $("headset-list").replaceChildren(...(on.length + wait.length ? [...wait, ...on] : [make("li", "empty", "No headset yet.")]));
+  }
+
   /* ---------- Item requests ---------- */
   const STATE = { pending: "Pending", accepted: "Accepted", declined: "Declined" };
   function card(r, owner) {
@@ -208,13 +218,13 @@
   const base64 = (blob) => new Promise((done, fail) => { const f = new FileReader(); f.onload = () => done(f.result.split(",")[1]); f.onerror = fail; f.readAsDataURL(blob); });
 
   /* ---------- Pages ---------- */
-  const OWNER = { orders: ["Orders", drawOrders], requests: ["Requests", drawRequests], badges: ["Badges", drawBadges], leagues: ["Leagues", drawLeagues] };
+  const OWNER = { orders: ["Orders", drawOrders], requests: ["Requests", drawRequests], badges: ["Badges", drawBadges], players: ["Players", drawPlayers], leagues: ["Leagues", drawLeagues] };
   const LEAGUE = { league: ["Items", drawLeague], ask: ["Request an item", drawAsk] };
   function draw() {
     $("login").hidden = Boolean(me); $("app").hidden = !me; document.title = me ? (me.role === "owner" ? "Owner" : me.league) + " · FIRST KICK" : "FIRST KICK";
     if (!me) { data = null; seen = null; document.body.dataset.league = ""; return; }
     const owner = me.role === "owner", tabs = owner ? OWNER : LEAGUE; if (!Object.hasOwn(tabs, tab)) tab = Object.keys(tabs)[0];
-    const open = (list) => (owner && data ? list.filter((r) => r.status === "pending").length : 0), waiting = data && owner ? { requests: open(data.requests), orders: open(data.orders) } : {}, crest = owner ? "" : CRESTS[me.key] || ""; document.body.dataset.league = owner ? "" : me.key; $("crest").hidden = !crest; if (crest && !$("crest").src) $("crest").src = crest; $("hello").textContent = owner ? tabs[tab][0] : `Welcome, ${me.name}`;
+    const open = (list) => (owner && data ? list.filter((r) => r.status === "pending").length : 0), waiting = data && owner ? { requests: open(data.requests), orders: open(data.orders), players: data.players.asking.length } : {}, crest = owner ? "" : CRESTS[me.key] || ""; document.body.dataset.league = owner ? "" : me.key; $("crest").hidden = !crest; if (crest && !$("crest").src) $("crest").src = crest; $("hello").textContent = owner ? tabs[tab][0] : `Welcome, ${me.name}`;
     $("tabs").replaceChildren(...Object.keys(tabs).map((k) => { const b = make("button", "", tabs[k][0] + (waiting[k] ? ` (${waiting[k]})` : "")); b.type = "button"; if (k === tab) b.setAttribute("aria-current", "page"); b.onclick = () => { tab = k; draw(); }; return b; }));
     for (const k of [...Object.keys(OWNER), ...Object.keys(LEAGUE)]) $(k).hidden = k !== tab;
     if (data) tabs[tab][1]();
@@ -227,6 +237,7 @@
   $("find").oninput = drawOrders;
   $("badge-id").oninput = () => { const p = person(); if (p) $("badge-name").value = p.name; note("badge-note", "", "Tap a badge to give it. Tap it again to take it away."); drawBadges(); };
   $("badge-form").onsubmit = (e) => e.preventDefault();
+  $("ban-form").onsubmit = (e) => { e.preventDefault(); once(async () => { const r = await call("/api/owner/player", { player: $("ban-id").value, name: $("ban-name").value, act: "ban" }); if (!r.ok) return note("ban-note", "bad", r.error); const id = $("ban-id").value; $("ban-id").value = $("ban-name").value = ""; await load(); note("ban-note", "good", `${id} can't play online any more.`); }); };
   $("league-new").onclick = () => { edit(null); $("l-league").focus(); };
   $("league-form").onsubmit = (e) => { e.preventDefault(); once(async () => {
     const name = $("l-manager").value.trim() || $("l-league").value.trim(), r = await call("/api/owner/league", { key: editing, league: $("l-league").value, manager: name, user: $("l-user").value, pass: $("l-pass").value });

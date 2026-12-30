@@ -154,3 +154,4 @@ body[data-league=luke] #app { background:url(/assets/leagues/luke.webp) center 7
 @media (max-width:820px) { .stage { grid-template-columns:1fr; gap:20px; } .show canvas { max-width:400px; } .rail { grid-auto-columns:112px; } .hello img { width:52px; height:52px; } .toast { bottom:16px; } }
 @media (max-width:560px) { .parcel { grid-template-columns:64px minmax(0,1fr); padding:12px; } .parcel .when { grid-column:1 / -1; text-align:left; } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+.go.no { background:var(--raised); color:var(--text); } .people .has { align-items:center; flex-wrap:wrap; justify-content:flex-end; } .people .go { height:38px; margin:0; padding:0 18px; font-size:15px; width:auto; } #players h2 + .dim { margin-bottom:10px; } #players ul + h2 { margin-top:34px; }

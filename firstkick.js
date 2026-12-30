@@ -196,4 +196,4 @@ async function forGame(body) {
   return { ok: true, badges: (now.people.get(who.id) || { badges: [] }).badges, items: has, names: has.map((id) => ({ id, name: nameOf(now.names, findItem(id)) })) };
 }
 
-module.exports = { itemsOf, shownItems, rename, people, setBadge, orders, sendItem, decide, takeBack, forGame };
+module.exports = { itemsOf, shownItems, rename, people, setBadge, orders, sendItem, decide, takeBack, forGame, cleanId };
