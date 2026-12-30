@@ -155,3 +155,10 @@ body[data-league=luke] #app { background:url(/assets/leagues/luke.webp) center 7
 @media (max-width:560px) { .parcel { grid-template-columns:64px minmax(0,1fr); padding:12px; } .parcel .when { grid-column:1 / -1; text-align:left; } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
 .go.no { background:var(--raised); color:var(--text); } .people .has { align-items:center; flex-wrap:wrap; justify-content:flex-end; } .people .go { height:38px; margin:0; padding:0 18px; font-size:15px; width:auto; } #players h2 + .dim { margin-bottom:10px; } #players ul + h2 { margin-top:34px; }
+.picks { grid-template-columns:repeat(auto-fill,minmax(124px,1fr)); } .pick img { width:100px; } .pick small { color:var(--dim, #8b93a7); font-size:12px; } .has > img { width:auto; height:15px; max-width:120px; }
+.flip { display:block; perspective:420px; } .pick .flip { display:grid; place-items:center; height:32px; }
+.plate { --h:16px; --t:4px; position:relative; display:block; height:var(--h); transform-style:preserve-3d; animation:flip 8s ease-in-out infinite; } .has .plate { --h:15px; --t:3px; }
+.plate img, .pick .plate img { display:block; width:auto; height:var(--h); object-fit:fill; backface-visibility:hidden; transform:translateZ(calc(var(--t) / 2)); } .plate img + img, .pick .plate img + img { position:absolute; inset:0; transform:rotateX(180deg) translateZ(calc(var(--t) / 2)); }
+.plate i { position:absolute; left:1.2%; right:1.2%; top:calc(50% - var(--t) / 2); height:var(--t); background:#7d8896; transform:rotateX(90deg) translateZ(calc(var(--h) / 2)); } .plate i + i { transform:rotateX(-90deg) translateZ(calc(var(--h) / 2)); } .plate.goldcc i { background:#a86800; } .plate.platinumcc i { background:#5f8fd0; }
+@keyframes flip { 0%, 42% { transform:rotateX(0); } 54%, 86% { transform:rotateX(180deg); } 98%, 100% { transform:rotateX(360deg); } }
+@media (prefers-reduced-motion: reduce) { .plate { animation:none; } .flip:hover .plate, .pick:hover .plate { transform:rotateX(180deg); } }

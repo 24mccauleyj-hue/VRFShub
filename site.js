@@ -1,7 +1,8 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const BADGES = { verified: "Verified", owner: "Owner", coowner: "Co-owner", bod: "BOD", developer: "Developer" };
+  const BADGES = { verified: "Verified", owner: "Owner", coowner: "Co-owner", bod: "BOD", developer: "Developer", silvercc: "Silver CC", goldcc: "Gold CC", platinumcc: "Platinum CC" };
+  const VIEWS = { silvercc: "5K", goldcc: "10K", platinumcc: "15K" }; // badges for TikTok views: the number is on the back
   let me = null, data = null, tab = "", picked = null, editing = null, busy = false;
 
   function make(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -57,11 +58,15 @@
 
   /* ---------- Badges ---------- */
   const person = () => data.people.find((p) => plain(p.id) === plain($("badge-id").value));
+  function badge(k, alt) {
+    const front = picture(`/assets/badges/${k}.png`, alt); if (!VIEWS[k]) return front;
+    const box = make("span", "flip"), plate = make("span", "plate"); plate.append(front, picture(`/assets/badges/${k}_back.png`, ""), make("i"), make("i")); plate.classList.add(k); box.append(plate); return box;
+  }
   function drawBadges() {
     const now = person(), ready = isId($("badge-id").value);
     $("picks").replaceChildren(...Object.keys(BADGES).map((k) => {
       const b = make("button", "pick"), on = Boolean(now && now.badges.includes(k)); b.type = "button"; b.disabled = !ready; b.setAttribute("aria-pressed", String(on));
-      b.append(picture(`/assets/badges/${k}.png`, ""), make("span", "", BADGES[k]));
+      b.append(badge(k, ""), make("span", "", BADGES[k])); if (VIEWS[k]) b.append(make("small", "", `${VIEWS[k]} TikTok views`));
       b.onclick = () => once(async () => {
         const r = await call("/api/owner/badge", { id: $("badge-id").value, badge: k, on: !on, name: $("badge-name").value });
         if (!r.ok) return note("badge-note", "bad", r.error);
@@ -73,7 +78,7 @@
     const rows = data.people.map((p) => {
       const li = make("li"), who = make("button", "who"), has = make("span", "has"); who.type = "button"; who.append(make("strong", "", p.name || "No name"), make("small", "id", p.id));
       who.onclick = () => { $("badge-id").value = p.id; $("badge-name").value = p.name; note("badge-note", "", ""); drawBadges(); $("badge-id").focus(); };
-      p.badges.forEach((k) => BADGES[k] && has.append(picture(`/assets/badges/${k}.png`, BADGES[k]))); li.append(who, has); return li;
+      p.badges.forEach((k) => BADGES[k] && has.append(badge(k, BADGES[k]))); li.append(who, has); return li;
     });
     $("people").replaceChildren(...(rows.length ? rows : [make("li", "empty", "No player has a badge yet.")]));
   }
