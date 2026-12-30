@@ -30,6 +30,9 @@ module.exports = {
     { id: 'ball_vxl', name: 'VXL ball', text: 'Smoke on every panel, the badge in front.' },
     { id: 'mask_eye_vxl', name: 'VXL eye mask', text: 'Covers just the eyes.' },
     { id: 'mask_gas_vxl', name: 'VXL gas mask', text: 'Two black filters, the badge in the middle.' },
+    { id: 'hat_vxlwave', name: 'VXL wave bucket hat', text: 'Purple and blue waves, the badge in front.' },
+    { id: 'mask_eye_vxlwave', name: 'VXL wave eye mask', text: 'Purple waves, the badge on the side.' },
+    { id: 'mask_gas_vxlwave', name: 'VXL wave gas mask', text: 'Purple waves and two purple filters.' },
     { id: 'mask_snood_vxl', name: 'VXL snood', text: 'Thick folds, up over the nose.' },
   ],
   luke: [
