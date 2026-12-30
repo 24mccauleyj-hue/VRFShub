@@ -97,7 +97,8 @@ td a { color:var(--cyan); }
 /* Every league has its own colours. Without a line here it gets those of the game. */
 body[data-league=fvl] { --ink:#070b13; --panel:#0c1422; --raised:#142036; --line:#264269; --violet:#1a6cc6; --violet-up:#2f84e2; --cyan:#a6e6ff; }
 body[data-league=fvl] #app { background:url(/assets/leagues/fvl.webp) center 73px / max(1800px,100%) auto no-repeat; }
-body[data-league=ksl] { --ink:#070e0b; --panel:#0e1b15; --raised:#162a21; --line:#2a513f; --violet:#16774a; --violet-up:#1f945e; --cyan:#7fe0ae; }
+body[data-league=ksl] { --ink:#080b08; --panel:#0f150f; --raised:#182218; --line:#2c4a28; --violet:#157a08; --violet-up:#1c950d; --cyan:#4dff2b; }
+body[data-league=ksl] #app { background:url(/assets/leagues/ksl.webp) center 73px / max(1800px,100%) auto no-repeat; }
 body[data-league=bfa] { --ink:#0e0a07; --panel:#1b130e; --raised:#2a1e16; --line:#51392a; --violet:#b04f12; --violet-up:#cb6420; --cyan:#ffb98a; }
 body[data-league=uvl] { --ink:#0d0812; --panel:#181022; --raised:#241633; --line:#47265c; --violet:#b80a78; --violet-up:#d91b93; --cyan:#3fe6f5; }
 body[data-league=uvl] #app { background:url(/assets/leagues/uvl.webp) center 73px / max(1800px,100%) auto no-repeat; }

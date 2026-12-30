@@ -11,7 +11,11 @@ module.exports = {
     { id: 'boot_fvlroley', name: 'FVL Roley Fabi boots', text: 'No laces, and the names under the sole.' },
     { id: 'mask_balaclava_fvl', name: 'FVL balaclava', text: 'Covers everything but your eyes.' },
   ],
-  ksl: [],
+  ksl: [
+    { id: 'boot_ksl', name: 'KSL Fade boots', text: 'White to neon paint, with GYOKERES on the side.' },
+    { id: 'hat_ksl', name: 'KSL bucket hat', text: 'Dripping KSL in front, GYOKERES on the brim.' },
+    { id: 'mask_gas_ksl', name: 'KSL gas mask', text: 'Star filters, KSL in front and at the back.' },
+  ],
   bfa: [],
   uvl: [
     { id: 'boot_uvl', name: 'UVL sock boots', text: 'Long, thick and loud. Designed by Dawn.' },
