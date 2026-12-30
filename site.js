@@ -1,8 +1,8 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const BADGES = { verified: "Verified", owner: "Owner", coowner: "Co-owner", bod: "BOD", developer: "Developer", silvercc: "Silver CC", goldcc: "Gold CC", platinumcc: "Platinum CC" };
-  const VIEWS = { silvercc: "5K", goldcc: "10K", platinumcc: "15K" }; // badges for TikTok views: the number is on the back
+  const BADGES = { verified: "Verified", owner: "Owner", coowner: "Co-owner", bod: "BOD", developer: "Developer", silvercc: "Silver CC", goldcc: "Gold CC", platinumcc: "Platinum CC", uvl: "UVL" };
+  const VIEWS = { silvercc: "5K", goldcc: "10K", platinumcc: "15K" }, BACKS = { ...VIEWS, uvl: "POC" }; // badges for TikTok views: the number is on the back
   let me = null, data = null, tab = "", picked = null, editing = null, busy = false;
 
   function make(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -59,14 +59,14 @@
   /* ---------- Badges ---------- */
   const person = () => data.people.find((p) => plain(p.id) === plain($("badge-id").value));
   function badge(k, alt) {
-    const front = picture(`/assets/badges/${k}.png`, alt); if (!VIEWS[k]) return front;
+    const front = picture(`/assets/badges/${k}.png`, alt); if (!BACKS[k]) return front;
     const box = make("span", "flip"), plate = make("span", "plate"); plate.append(front, picture(`/assets/badges/${k}_back.png`, ""), make("i"), make("i")); plate.classList.add(k); box.append(plate); return box;
   }
   function drawBadges() {
     const now = person(), ready = isId($("badge-id").value);
     $("picks").replaceChildren(...Object.keys(BADGES).map((k) => {
       const b = make("button", "pick"), on = Boolean(now && now.badges.includes(k)); b.type = "button"; b.disabled = !ready; b.setAttribute("aria-pressed", String(on));
-      b.append(badge(k, ""), make("span", "", BADGES[k])); if (VIEWS[k]) b.append(make("small", "", `${VIEWS[k]} TikTok views`));
+      b.append(badge(k, ""), make("span", "", BADGES[k])); if (VIEWS[k]) b.append(make("small", "", `${VIEWS[k]} TikTok views`)); else if (BACKS[k]) b.append(make("small", "", `${BACKS[k]} from behind`));
       b.onclick = () => once(async () => {
         const r = await call("/api/owner/badge", { id: $("badge-id").value, badge: k, on: !on, name: $("badge-name").value });
         if (!r.ok) return note("badge-note", "bad", r.error);
@@ -97,7 +97,7 @@
   }
 
   /* ---------- A league's own page ---------- */
-  const CRESTS = { fvl: "/assets/leagues/fvl-badge.webp" };
+  const CRESTS = { fvl: "/assets/leagues/fvl-badge.webp", uvl: "/assets/leagues/uvl-badge.webp" };
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   /* The item on the stage: 24 pictures of a full turn on one sheet. Drag it and it keeps rolling for a moment. */
   const show = (() => {

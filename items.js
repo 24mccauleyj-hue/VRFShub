@@ -13,7 +13,11 @@ module.exports = {
   ],
   ksl: [],
   bfa: [],
-  uvl: [],
+  uvl: [
+    { id: 'boot_uvl', name: 'UVL sock boots', text: 'Long, thick and loud. Designed by Dawn.' },
+    { id: 'hat_uvl', name: 'UVL bucket hat', text: 'Pink mountains all round, the badge in front.' },
+    { id: 'mask_balaclava_uvl', name: 'UVL balaclava', text: 'Cyan sky, pink mountains, only your eyes left.' },
+  ],
   vrfn: [],
   vxl: [],
   luke: [
