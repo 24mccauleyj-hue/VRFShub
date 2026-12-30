@@ -5,7 +5,7 @@
 
 const crypto = require('crypto');
 const redis = require('./redis');
-const { cleanId } = require('./firstkick');
+const { cleanId, badgesOf } = require('./firstkick');
 
 const HEADSETS_KEY = 'firstkick:owner-headsets'; // hash of the headset's key -> { id, at }
 const CASES_KEY = 'firstkick:sanctions'; // "B-972-152" -> { name, banned, frozen }
@@ -41,12 +41,13 @@ async function load(fresh) {
 const cold = (c) => Boolean(c && c.frozen && Date.now() - c.frozen < FROZEN_MS);
 async function list() { return [...(await load())].map(([id, c]) => ({ id, name: c.name, banned: c.banned, frozen: cold(c) })).filter((c) => c.banned || c.frozen); }
 
-/* What every game asks about a player. */
+/* What every game asks about a player: their badges too, so nobody can wear one they were not given. */
 async function state(body) {
   const who = cleanId(body.id);
   if (!who) return { error: "That isn't a player ID. It looks like B-972-152." };
-  const c = (await load()).get(who.id);
-  return { ok: true, banned: Boolean(c && c.banned), frozen: cold(c) };
+  const [cases, badges] = await Promise.all([load(), badgesOf(who.id)]);
+  const c = cases.get(who.id);
+  return { ok: true, banned: Boolean(c && c.banned), frozen: cold(c), badges };
 }
 
 let line = Promise.resolve();

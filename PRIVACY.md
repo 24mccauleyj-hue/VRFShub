@@ -14,35 +14,38 @@ The game saves these on your headset:
 - your player ID, made at random by the game
 - your settings, height and body setup
 - your looks, items and badges
-- your scores, records and stats
+- your scores, records, stats and rating
+- how your player stood when your card picture was made, and what it wore
 - your replays
 - your friends list: the names and player IDs you added
 
 We can't see any of this, except the player ID described below. If you play online, some of it goes to the other players: see "Online play". Your headset's own cloud backup, if you have it turned on, is run by Meta and not by us.
 
-The game doesn't record your voice, and it doesn't use the camera pictures from your headset. The movement of your headset and controllers is used to play the game. It may be saved in replays on your headset, and it isn't sent to us. When you play online it is sent to the people you play with.
+The game doesn't record your voice, and it doesn't use the camera pictures from your headset. The photo on your player card is a picture of your player in the game, not of you. The movement of your headset and controllers is used to play the game. It may be saved in replays on your headset, and it isn't sent to us. When you play online it is sent to the people you play with.
 
 ## What the game sends us
 
-When you're online, the game sends your **player ID** to our website while you play. We use it to check which badges and league items belong to you, and whether you are banned or frozen in online play. Like any internet connection, this also shows your IP address to the company that hosts the website.
+When you're online, the game sends your **player ID** to our website while you play. We use it to check which badges and league items belong to you, and whether you are banned or frozen in online play. When you play online with others, their games also ask our website about your short player ID, so that badges and bans are real. Like any internet connection, this also shows your IP address to the company that hosts the website.
 
 You can play without internet. Then nothing is sent.
 
 ## Online play
 
-You only play online if you choose to. A **1v1** is private: only somebody with the room's code can join. A **practice lobby** is open: up to ten people can join without a code, and you may not know them.
+You only play online if you choose to. A **match** (1v1 up to 9v9) is private: only somebody with the room's code can join. A **practice lobby** is open: up to ten people can join without a code, and you may not know them.
 
 While you play, the game sends this to the others in the room or lobby:
 
 - your player name
 - your short player ID, for example B-972-152
 - what your player looks like, wears and how big they are
+- your badges, your rating and the six numbers on your card
+- how your player stands on the picture of your card, and what it wears there
 - how your head, body and feet move
 - the ball, and in a match the goalkeeper and the score
 
 The list of open lobbies shows the names of the players in them, their short player IDs are used to find your friends, and everyone with the game can see that list.
 
-This goes through servers of **Unity**. For this, Unity gives the game a random ID, without your name or email, and sees your IP address. The other players don't get your IP address from the game. We don't keep any of your online play. Others may keep something on their own headset: a replay of a goal from a 1v1, with your player name and movements in it, or your name and player ID if they add you as a friend.
+This goes through servers of **Unity**. For this, Unity gives the game a random ID, without your name or email, and sees your IP address. The other players don't get your IP address from the game. We don't keep any of your online play. Others may keep something on their own headset: a replay of a goal from a match, with your player name and movements in it, or your name and player ID if they add you as a friend.
 
 You can hide a player in a lobby, and you can leave at any time.
 

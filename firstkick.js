@@ -74,6 +74,7 @@ async function load(fresh) {
 }
 function forget() { turn += 1; kept = null; }
 
+async function badgesOf(id) { return ((await load()).people.get(id) || { badges: [] }).badges; }
 async function people() { return [...(await load(true)).people].map(([id, p]) => ({ id, name: p.name, badges: p.badges })); }
 
 async function setBadge(body) {
@@ -196,4 +197,4 @@ async function forGame(body) {
   return { ok: true, badges: (now.people.get(who.id) || { badges: [] }).badges, items: has, names: has.map((id) => ({ id, name: nameOf(now.names, findItem(id)) })) };
 }
 
-module.exports = { itemsOf, shownItems, rename, people, setBadge, orders, sendItem, decide, takeBack, forGame, cleanId };
+module.exports = { itemsOf, shownItems, rename, people, setBadge, orders, sendItem, decide, takeBack, forGame, cleanId, badgesOf };
