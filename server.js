@@ -67,6 +67,7 @@ async function api(request, response, route) {
     return answer(mine.error ? mine : { ...mine, banned: state.banned, frozen: state.frozen });
   }
   if (call === 'POST /api/firstkick/state') return answer(await sanctions.state(body));
+  if (call === 'POST /api/firstkick/meeting') return answer(sanctions.joinMeeting(body));
   if (call === 'POST /api/firstkick/owner') {
     const r = await sanctions.fromHeadset(body, auth.visitor(request));
     return send(response, r.error ? 403 : 200, r.error ? { ok: false, ...r } : r);

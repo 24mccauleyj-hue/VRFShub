@@ -84,11 +84,31 @@ async function fromHeadset(body, visitor) {
   }
   if (!allowed) return { error: 'The owner has not allowed this headset.', allowed: false };
   if (body.act === 'list') return { ok: true, allowed, list: await list() };
+  if (body.act === 'meeting') return callMeeting(body);
   const who = cleanId(body.player);
   if (!['freeze', 'unfreeze', 'ban', 'unban'].includes(body.act) || !who) return { error: 'That did not work.' };
   if (who.id === me.id) return { error: "You can't do that to yourself." };
   await change(who.id, body.name, body.act);
   return { ok: true, allowed, list: await list() };
+}
+
+/* CAT MEETING. Only the owner's allowed headset gets a ticket. Every game then asks here whether the ticket is real and meant for its player,
+   so nobody else can call anybody. Tickets live for seconds, only in memory. */
+const MEETING_REST_MS = 60 * 1000;
+const MEETING_START_MS = 4 * 1000;
+const MEETING_OPEN_MS = 12 * 1000;
+let meeting = null; // { ticket, at, players }
+function callMeeting(body) {
+  if (meeting && Date.now() - meeting.at < MEETING_REST_MS) return { error: 'The cat is resting. Try again in a minute.' };
+  const players = (Array.isArray(body.players) ? body.players.slice(0, 20) : []).map(cleanId).filter(Boolean).map((p) => p.id);
+  meeting = { ticket: `CAT-${crypto.randomBytes(16).toString('hex')}`, at: Date.now(), players: new Set(players) };
+  return { ok: true, allowed: true, ticket: meeting.ticket, wait: MEETING_START_MS };
+}
+function joinMeeting(body) {
+  const who = cleanId(body.id);
+  const now = Date.now();
+  if (!who || !meeting || body.ticket !== meeting.ticket || now - meeting.at > MEETING_OPEN_MS || !meeting.players.has(who.id)) return { error: 'There is no meeting.' };
+  return { ok: true, wait: meeting.at + MEETING_START_MS - now };
 }
 
 /* The owner page, behind the password. */
@@ -116,4 +136,4 @@ async function decide(body) {
   return { ok: true };
 }
 
-module.exports = { state, fromHeadset, page, allow, decide };
+module.exports = { state, joinMeeting, fromHeadset, page, allow, decide };
