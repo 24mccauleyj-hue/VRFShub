@@ -23,7 +23,15 @@ module.exports = {
     { id: 'mask_balaclava_uvl', name: 'UVL balaclava', text: 'Cyan sky, pink mountains, only your eyes left.' },
   ],
   vrfn: [],
-  vxl: [],
+  vxl: [
+    { id: 'boot_vxl', name: 'VXL sock boots', text: 'Black and white smoke, scales on the toe.' },
+    { id: 'gloves_vxl', name: 'VXL gloves', text: 'Black palm and fingers, the badge on the back.' },
+    { id: 'hat_vxl', name: 'VXL bucket hat', text: 'Smoke all round, the badge in front.' },
+    { id: 'ball_vxl', name: 'VXL ball', text: 'Black and smoke panels with the badge.' },
+    { id: 'mask_eye_vxl', name: 'VXL eye mask', text: 'Covers just the eyes.' },
+    { id: 'mask_gas_vxl', name: 'VXL gas mask', text: 'Two black filters, the badge in the middle.' },
+    { id: 'mask_snood_vxl', name: 'VXL snood', text: 'Thick folds, up over the nose.' },
+  ],
   luke: [
     { id: 'boot_luke', name: 'LUKE galaxy boots', text: 'A whole galaxy, with a planet at the heel.' },
   ],

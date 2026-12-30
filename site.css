@@ -103,7 +103,8 @@ body[data-league=bfa] { --ink:#0e0a07; --panel:#1b130e; --raised:#2a1e16; --line
 body[data-league=uvl] { --ink:#0d0812; --panel:#181022; --raised:#241633; --line:#47265c; --violet:#b80a78; --violet-up:#d91b93; --cyan:#3fe6f5; }
 body[data-league=uvl] #app { background:url(/assets/leagues/uvl.webp) center 73px / max(1800px,100%) auto no-repeat; }
 body[data-league=vrfn] { --ink:#0e070c; --panel:#1b0e17; --raised:#2a1625; --line:#512a46; --violet:#ae2589; --violet-up:#c83fa3; --cyan:#ffa3e2; }
-body[data-league=vxl] { --ink:#0e0708; --panel:#1b0e0f; --raised:#2a1618; --line:#512a2e; --violet:#c4283a; --violet-up:#de4557; --cyan:#ff9aa5; }
+body[data-league=vxl] { --ink:#09090b; --panel:#131317; --raised:#1e1f25; --line:#3c3e48; --violet:#575a69; --violet-up:#6d7082; --cyan:#dcdde6; }
+body[data-league=vxl] #app { background:url(/assets/leagues/vxl.webp) center 73px / max(1800px,100%) auto no-repeat; }
 body[data-league=luke] { --ink:#05070d; --panel:#0a101d; --raised:#111b30; --line:#1f3a68; --violet:#1658d6; --violet-up:#2a78f5; --cyan:#7cc6ff; }
 body[data-league=luke] #app { background:url(/assets/leagues/luke.webp) center 73px / max(1800px,100%) auto no-repeat; }
 .hello { display:flex; align-items:center; gap:18px; }
