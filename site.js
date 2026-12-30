@@ -1,8 +1,8 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const BADGES = { verified: "Verified", owner: "Owner", coowner: "Co-owner", bod: "BOD", developer: "Developer", silvercc: "Silver CC", goldcc: "Gold CC", platinumcc: "Platinum CC", uvl: "UVL", fvl: "FVL", vxl: "VXL" };
-  const VIEWS = { silvercc: "5K", goldcc: "10K", platinumcc: "15K" }, BACKS = { ...VIEWS, uvl: "POC", fvl: "POC", vxl: "POC" }; // badges for TikTok views: the number is on the back
+  const BADGES = { verified: "Verified", owner: "Owner", coowner: "Co-owner", bod: "BOD", developer: "Developer", silvercc: "Silver CC", goldcc: "Gold CC", platinumcc: "Platinum CC", uvl: "UVL", fvl: "FVL", vxl: "VXL", ch: "CH" };
+  const VIEWS = { silvercc: "5K", goldcc: "10K", platinumcc: "15K" }, BACKS = { ...VIEWS, uvl: "POC", fvl: "POC", vxl: "POC", ch: "POC" }; // badges for TikTok views: the number is on the back
   let me = null, data = null, tab = "", picked = null, editing = null, busy = false;
 
   function make(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -97,7 +97,7 @@
   }
 
   /* ---------- A league's own page ---------- */
-  const CRESTS = { fvl: "/assets/leagues/fvl-badge.webp", uvl: "/assets/leagues/uvl-badge.webp", ksl: "/assets/leagues/ksl-badge.webp", vxl: "/assets/leagues/vxl-badge.webp" };
+  const CRESTS = { fvl: "/assets/leagues/fvl-badge.webp", uvl: "/assets/leagues/uvl-badge.webp", ksl: "/assets/leagues/ksl-badge.webp", vxl: "/assets/leagues/vxl-badge.webp", ch: "/assets/leagues/ch-badge.webp" };
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   /* The item on the stage: 24 pictures of a full turn on one sheet. Drag it and it keeps rolling for a moment. */
   const show = (() => {

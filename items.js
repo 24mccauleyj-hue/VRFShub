@@ -35,6 +35,15 @@ module.exports = {
     { id: 'mask_gas_vxlwave', name: 'VXL wave gas mask', text: 'Purple waves and two purple filters.' },
     { id: 'mask_snood_vxl', name: 'VXL snood', text: 'Thick folds, up over the nose.' },
   ],
+  ch: [
+    { id: 'boot_ch', name: 'CH blossom boots', text: 'White branches on red, a white sock.' },
+    { id: 'gloves_ch', name: 'CH gloves', text: 'Blossoms all over, the badge on the cuff.' },
+    { id: 'hat_ch', name: 'CH bucket hat', text: 'Red blossoms that fade to a white brim.' },
+    { id: 'hat_soda_ch', name: 'CH soda hat', text: 'Two cans, two straws, no hands.' },
+    { id: 'mask_eye_ch', name: 'CH eye mask', text: 'Blossoms round the eyes, the badge in the corner.' },
+    { id: 'mask_gas_ch', name: 'CH gas mask', text: 'Two filters that fade from red to white.' },
+    { id: 'mask_snood_ch', name: 'CH snood', text: 'Thick folds of blossom, up over the nose.' },
+  ],
   luke: [
     { id: 'boot_luke', name: 'LUKE galaxy boots', text: 'A whole galaxy, with a planet at the heel.' },
   ],
