@@ -25,7 +25,7 @@ The game uses your microphone only for voice chat with the people in your lobby 
 
 ## What the game sends us
 
-When you're online, the game sends your **player ID** to our website while you play. We use it to check which badges and league items belong to you, and whether you are banned or frozen in online play. When you play online with others, their games also ask our website about your short player ID, so that badges and bans are real. Like any internet connection, this also shows your IP address to the company that hosts the website.
+When you're online, the game sends your **player ID** to our website while you play. We use it to check which badges and league items belong to you, whether you are banned, frozen or muted in online play, and how many KICKS you have. When you play a game in the arcade, it also sends the game, the level, your score and your player name. When you play online with others, their games also ask our website about your short player ID, so that badges and bans are real. Like any internet connection, this also shows your IP address to the company that hosts the website.
 
 You can play without internet. Then nothing is sent.
 
@@ -57,18 +57,22 @@ When you're in a lobby or a match with somebody else, the others can hear you. T
 
 - The microphone is only used while you're in a lobby or match with at least one other person and it's switched on in the game.
 - The sound goes through servers of Unity to the others in that lobby or match. The game doesn't record it or keep it, and it isn't sent to our website.
-- You can switch your microphone off in the quick menu or under Settings, Sound. You can mute any player, and turn all voices down to nothing.
+- You can switch your microphone off in the quick menu or under Settings, Sound. You can mute any player, and turn all voices down to nothing. The owner, and players the owner trusts with a menu, can turn somebody's voice off for everybody for up to an hour.
 
 A practice lobby is open to anyone, so don't say anything private there. We can't stop somebody else from recording what they hear on their own headset.
 
 ## What our website keeps
 
-We only keep something about a player if they are given a badge or a league item, are banned or frozen, or send us a ticket on the help desk:
+We only keep something about a player if they are given a badge, a menu or a league item, are banned, frozen or muted, have KICKS, or send us a ticket on the help desk:
 
 - the short player ID, for example B-972-152
 - the player name typed in by the person who gave the badge
 - which badges and items the player has
 - if the owner banned or froze the player in online play: the short player ID, the player name and since when a freeze lasts
+- if the owner, or a player the owner gave a menu to, froze or muted the player: also who did it and until when
+- if the owner gave the player a menu: the short player ID, the player name, a protected (hashed) key of the headset, and which badge the player chose to show
+- KICKS, the coins of the arcade: how many you have, when you took your daily KICKS and how many you earned that day
+- your best score at each arcade game, with your player name. The best ones are shown to everyone in the arcade
 - who sent an item, when, the reason they wrote, and whether it was accepted and has arrived in the game
 
 - if they use the help desk: the short player ID, the tickets and messages they send, our answers and the times
@@ -90,12 +94,12 @@ We don't sell your data and we don't use it for ads.
 
 ## How long we keep it
 
-We keep badge and item records for as long as the game is running, or until you ask us to delete them. A ban is kept until it is lifted. A freeze ends after an hour at the latest. A ticket is deleted 90 days after it was closed.
+We keep badge and item records for as long as the game is running, or until you ask us to delete them. A ban is kept until it is lifted. A freeze ends after an hour at the latest, a mute when its time is up. KICKS and best scores are kept until you ask us to delete them. A ticket is deleted 90 days after it was closed.
 
 ## Deleting your data
 
 - **On your headset:** uninstall FIRST KICK. This deletes the game's saved data from the headset.
-- **On our website:** write to **24mccauleyj@gmail.com** and include your player ID. You can find it on your profile in the game. We'll delete your badge and item records and your tickets within 30 days. We may keep the player ID of a banned player, so the ban keeps working. You can also ask us what we have about you, or ask us to correct it.
+- **On our website:** write to **24mccauleyj@gmail.com** and include your player ID. You can find it on your profile in the game. We'll delete your badge and item records, your KICKS, your best scores and your tickets within 30 days. We may keep the player ID of a banned player, so the ban keeps working. You can also ask us what we have about you, or ask us to correct it.
 
 ## Children
 

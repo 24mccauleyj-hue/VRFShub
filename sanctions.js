@@ -11,6 +11,10 @@ const HEADSETS_KEY = 'firstkick:owner-headsets'; // hash of the headset's key ->
 const CASES_KEY = 'firstkick:sanctions'; // "B-972-152" -> { name, banned, frozen }
 const STYLES_KEY = 'firstkick:styles'; // "B-972-152" -> card style the owner gave them, 1 to 3
 const STYLES = 3;
+const MENUS_KEY = 'firstkick:menus'; // "B-972-152" -> { menu: 'two' | 'bod', name, mark: hash of the headset's key, '' until their game asked }
+const WEAR_KEY = 'firstkick:badge-shown'; // "B-972-152" -> the one badge they show, or '-' for none
+const MENUS = ['two', 'bod'];
+const MINUTES = [1, 5, 30, 60];
 const KEEP_MS = 30 * 1000;
 const ASK_MS = 10 * 60 * 1000;
 const FROZEN_MS = 60 * 60 * 1000; // nobody stays frozen because it was forgotten
@@ -35,13 +39,15 @@ async function load(fresh) {
   const raw = await redis.command('HGETALL', CASES_KEY);
   const all = new Map();
   for (let i = 0; i < raw.length; i += 2) {
-    try { const c = JSON.parse(raw[i + 1]); all.set(raw[i], { name: String(c.name || ''), banned: Boolean(c.banned), frozen: Number(c.frozen) || 0 }); } catch { /* skip a broken record */ }
+    try { const c = JSON.parse(raw[i + 1]); all.set(raw[i], { name: String(c.name || ''), banned: Boolean(c.banned), frozen: Number(c.frozen) || 0, muted: Number(c.muted) || 0, frozenBy: String(c.frozenBy || ''), mutedBy: String(c.mutedBy || '') }); } catch { /* skip a broken record */ }
   }
   if (mine === turn) { kept = all; keptAt = Date.now(); }
   return all;
 }
 const cold = (c) => Boolean(c && c.frozen && Date.now() - c.frozen < FROZEN_MS);
-async function list() { return [...(await load())].map(([id, c]) => ({ id, name: c.name, banned: c.banned, frozen: cold(c) })).filter((c) => c.banned || c.frozen); }
+/* For how many more seconds nobody hears them. */
+const quiet = (c) => (c && c.muted > Date.now() ? Math.ceil((c.muted - Date.now()) / 1000) : 0);
+async function list() { return [...(await load())].map(([id, c]) => ({ id, name: c.name, banned: c.banned, frozen: cold(c), muted: quiet(c) })).filter((c) => c.banned || c.frozen || c.muted); }
 
 /* Card styles. Nobody can earn one: only the owner's headset gives them. */
 let styles = null;
@@ -68,24 +74,130 @@ async function giveStyle(id, style) {
 async function state(body) {
   const who = cleanId(body.id);
   if (!who) return { error: "That isn't a player ID. It looks like B-972-152." };
-  const [cases, badges, style] = await Promise.all([load(), badgesOf(who.id), styleOf(who.id)]);
+  const [cases, badges, style] = await Promise.all([load(), shownBadges(who.id), styleOf(who.id)]);
   const c = cases.get(who.id);
-  return { ok: true, banned: Boolean(c && c.banned), frozen: cold(c), badges, style };
+  return { ok: true, banned: Boolean(c && c.banned), frozen: cold(c), muted: quiet(c), badges, style };
 }
 
 let line = Promise.resolve();
 function inLine(work) { const now = line.then(work); line = now.catch(() => {}); return now; }
-const change = (id, name, act) => inLine(async () => {
-  const c = (await load(true)).get(id) || { name: '', banned: false, frozen: 0 };
-  if (act === 'freeze') c.frozen = Date.now();
+/* by: '' = the owner, otherwise the player with a menu who did it. What the owner did, nobody else can undo. */
+const change = (id, name, act, by = '', minutes = 0) => inLine(async () => {
+  const c = (await load(true)).get(id) || { name: '', banned: false, frozen: 0, muted: 0, frozenBy: '', mutedBy: '' };
+  if (by && ((/freeze$/.test(act) && cold(c) && !c.frozenBy) || (/mute$/.test(act) && quiet(c) && !c.mutedBy))) return 'The owner did that. Only the owner can change it.';
+  if (act === 'freeze') { c.frozen = Date.now(); c.frozenBy = by; }
   if (act === 'unfreeze') c.frozen = 0;
+  if (act === 'mute') { c.muted = Date.now() + minutes * 60000; c.mutedBy = by; }
+  if (act === 'unmute') c.muted = 0;
   if (act === 'ban') { c.banned = true; c.frozen = 0; }
   if (act === 'unban') c.banned = false;
   c.name = String(name || c.name || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 24);
-  if (c.banned || c.frozen) await redis.command('HSET', CASES_KEY, id, JSON.stringify(c));
+  if (!quiet(c)) c.muted = 0;
+  if (c.banned || c.frozen || c.muted) await redis.command('HSET', CASES_KEY, id, JSON.stringify(c));
   else await redis.command('HDEL', CASES_KEY, id);
   turn += 1; kept = null;
+  return '';
 });
+
+/* ---------- Menus the owner gives to others: OWNER MENU 2.0 and the red BOD MENU. Both can mute, freeze and choose which of their own badges they show. Nothing else. ---------- */
+let menus = null;
+let menusAt = 0;
+let menusTurn = 0;
+async function loadMenus(fresh) {
+  if (!fresh && menus && Date.now() - menusAt < KEEP_MS) return menus;
+  const mine = ++menusTurn;
+  const [m, w] = await Promise.all([redis.command('HGETALL', MENUS_KEY), redis.command('HGETALL', WEAR_KEY)]);
+  const now = { people: new Map(), wear: new Map() };
+  for (let i = 0; i < m.length; i += 2) { try { const p = JSON.parse(m[i + 1]); if (MENUS.includes(p.menu)) now.people.set(m[i], { menu: p.menu, name: String(p.name || ''), mark: String(p.mark || '') }); } catch { /* skip a broken record */ } }
+  for (let i = 0; i < w.length; i += 2) now.wear.set(w[i], w[i + 1]);
+  if (mine === menusTurn) { menus = now; menusAt = Date.now(); }
+  return now;
+}
+const forgetMenus = () => { menusTurn += 1; menus = null; };
+async function menuOf(id) { const p = (await loadMenus()).people.get(id); return p ? p.menu : ''; }
+/* What others see. The badges themselves are never lost. */
+async function shownBadges(id) {
+  const [all, { wear }] = await Promise.all([badgesOf(id), loadMenus()]);
+  const one = wear.get(id);
+  return one ? all.filter((b) => b === one) : all;
+}
+async function ownerIds() {
+  const raw = await redis.command('HGETALL', HEADSETS_KEY);
+  const ids = new Set();
+  for (let i = 0; i < raw.length; i += 2) { try { ids.add(JSON.parse(raw[i + 1]).id); } catch { /* skip a broken record */ } }
+  return ids;
+}
+
+const orders = new Map(); // player -> times of their last orders
+setInterval(() => { for (const [k, t] of orders) if (t.every((x) => Date.now() - x > 60000)) orders.delete(k); }, 60000).unref();
+function tooFast(id) {
+  const t = (orders.get(id) || []).filter((x) => Date.now() - x < 60000);
+  if (t.length >= 20) return true;
+  t.push(Date.now()); orders.set(id, t);
+  return false;
+}
+
+/* The game of somebody with a menu, or of the owner. The player ID alone is worth nothing: the first headset that opens the menu is remembered, and from then on only that one counts. */
+async function fromMenu(body) {
+  const NO = { error: 'You do not have this menu.', menu: '' };
+  const me = cleanId(body.id);
+  if (!me || !me.game || !KEY.test(String(body.key || ''))) return NO;
+  const mark = sha(body.key);
+  const raw = await redis.command('HGET', HEADSETS_KEY, mark);
+  const owner = Boolean(raw && JSON.parse(raw).id === me.id);
+  let menu = 'owner';
+  if (!owner) {
+    if (!(await loadMenus()).people.has(me.id)) return NO;
+    const no = await inLine(async () => {
+      const p = (await loadMenus(true)).people.get(me.id);
+      if (!p) return true;
+      if (p.mark && p.mark !== mark) return true;
+      if (!p.mark) { await redis.command('HSET', MENUS_KEY, me.id, JSON.stringify({ ...p, mark })); forgetMenus(); }
+      menu = p.menu;
+      return false;
+    });
+    if (no) return { error: 'This menu belongs to another headset. Ask the owner to give it again.', menu: '' };
+  }
+  const now = async (more) => ({ ok: true, menu, badges: await badgesOf(me.id), show: (await loadMenus()).wear.get(me.id) || '', list: (await list()).filter((c) => c.frozen || c.muted), ...more });
+  if (body.act === 'hello') return now();
+  if (tooFast(me.id)) return { error: 'Too fast. Wait a minute.', menu };
+  if (body.act === 'wear') {
+    const badge = String(body.badge || '');
+    if (badge && badge !== '-' && !(await badgesOf(me.id)).includes(badge)) return { error: 'You do not have that badge.', menu };
+    if (badge) await redis.command('HSET', WEAR_KEY, me.id, badge); else await redis.command('HDEL', WEAR_KEY, me.id);
+    forgetMenus();
+    return now({ ticket: lookTicket(me.id, me.id, body) });
+  }
+  const who = cleanId(body.player);
+  if (!['mute', 'unmute', 'freeze', 'unfreeze'].includes(body.act) || !who) return { error: 'That did not work.', menu };
+  if (who.id === me.id) return { error: "You can't do that to yourself.", menu };
+  if (body.act === 'mute' && !MINUTES.includes(body.minutes)) return { error: 'Pick how long.', menu };
+  if (!owner) {
+    if ((await ownerIds()).has(who.id)) return { error: "You can't do that to the owner.", menu };
+    if (await menuOf(who.id)) return { error: "You can't do that to somebody with a menu.", menu };
+  }
+  const error = await change(who.id, body.name, body.act, owner ? '' : me.id, body.minutes);
+  if (error) return { error, menu };
+  return now({ ticket: lookTicket(me.id, who.id, body) });
+}
+/* A word for the others in the room: their games look again at what the website says about this player. */
+const lookTicket = (by, about, body) => callEvent(by, { kind: 'look', arg: about, players: body.players }).ticket || '';
+
+/* The owner page: who has which menu. */
+async function giveMenu(body) {
+  const who = cleanId(body.player);
+  if (!who) return { error: "That isn't a player ID. It looks like B-972-152." };
+  const menu = String(body.menu || '');
+  if (menu && !MENUS.includes(menu)) return { error: 'Pick a menu.' };
+  await inLine(async () => {
+    const was = (await loadMenus(true)).people.get(who.id) || { name: '', mark: '' };
+    const name = String(body.name || was.name || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 24);
+    if (menu) await redis.command('HSET', MENUS_KEY, who.id, JSON.stringify({ menu, name, mark: body.again === true ? '' : was.mark }));
+    else { await redis.command('HDEL', MENUS_KEY, who.id); await redis.command('HDEL', WEAR_KEY, who.id); }
+    forgetMenus();
+  });
+  return { ok: true };
+}
 
 /* The owner's headset. */
 async function fromHeadset(body, visitor) {
@@ -139,7 +251,7 @@ function joinMeeting(body) {
 
 /* Everything else the owner can start for the people in the same lobby or match. Works like the meeting: the ticket says nothing by itself,
    every game asks here what it stands for and whether it is meant for its player. */
-const EVENTS = ['moon', 'lights', 'lava', 'stop', 'state', 'look'];
+const EVENTS = ['moon', 'lights', 'lava', 'stop', 'state', 'look', 'party', 'cheer', 'song'];
 const EVENT_OPEN_MS = 12 * 1000;
 const EVENT_START_MS = 2 * 1000;
 const events = new Map(); // ticket -> { kind, arg, by, at, players }
@@ -166,7 +278,7 @@ async function page() {
   const raw = await redis.command('HGETALL', HEADSETS_KEY);
   const headsets = [];
   for (let i = 0; i < raw.length; i += 2) { try { const h = JSON.parse(raw[i + 1]); headsets.push({ mark: raw[i], id: h.id, at: h.at }); } catch { /* skip a broken record */ } }
-  return { headsets, asking: [...asking].filter(([, a]) => a.until > Date.now()).map(([mark, a]) => ({ mark, id: a.id, code: a.code })), cases: await list() };
+  return { headsets, menus: [...(await loadMenus(true)).people].map(([id, p]) => ({ id, name: p.name, menu: p.menu, linked: Boolean(p.mark) })), asking: [...asking].filter(([, a]) => a.until > Date.now()).map(([mark, a]) => ({ mark, id: a.id, code: a.code })), cases: await list() };
 }
 async function allow(body) {
   const mark = String(body.mark || '');
@@ -181,9 +293,9 @@ async function allow(body) {
 async function decide(body) {
   const who = cleanId(body.player);
   if (!who) return { error: "That isn't a player ID. It looks like B-972-152." };
-  if (!['unfreeze', 'ban', 'unban'].includes(body.act)) return { error: 'That did not work.' };
+  if (!['unfreeze', 'unmute', 'ban', 'unban'].includes(body.act)) return { error: 'That did not work.' };
   await change(who.id, body.name, body.act);
   return { ok: true };
 }
 
-module.exports = { state, joinMeeting, joinEvent, fromHeadset, page, allow, decide };
+module.exports = { menuOf, fromMenu, giveMenu, state, joinMeeting, joinEvent, fromHeadset, page, allow, decide };

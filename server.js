@@ -10,6 +10,7 @@ const fk = require('./firstkick');
 const requests = require('./requests');
 const sanctions = require('./sanctions');
 const help = require('./help');
+const kicks = require('./kicks');
 
 const PORT = Number(process.env.PORT) || 3000;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ttf': 'font/ttf' };
@@ -64,13 +65,18 @@ async function api(request, response, route) {
   const call = `${request.method} ${route}`;
 
   if (call === 'POST /api/firstkick/badges') {
-    const [mine, state] = await Promise.all([fk.forGame(body), sanctions.state(body)]);
     const who = fk.cleanId(body.id);
-    return answer(mine.error ? mine : { ...mine, banned: state.banned, frozen: state.frozen, style: state.style || 0, help: who.game ? help.codeFor(who.id) : '' });
+    const [mine, state, menu] = await Promise.all([fk.forGame(body), sanctions.state(body), who && who.game ? sanctions.menuOf(who.id) : '']);
+    return answer(mine.error ? mine : { ...mine, badges: state.badges, banned: state.banned, frozen: state.frozen, muted: state.muted || 0, menu, style: state.style || 0, help: who.game ? help.codeFor(who.id) : '' });
   }
   if (call === 'POST /api/firstkick/state') return answer(await sanctions.state(body));
   if (call === 'POST /api/firstkick/meeting') return answer(sanctions.joinMeeting(body));
   if (call === 'POST /api/firstkick/event') return answer(sanctions.joinEvent(body));
+  if (call === 'POST /api/firstkick/kicks') return answer(await kicks.forGame(body));
+  if (call === 'POST /api/firstkick/menu') {
+    const r = await sanctions.fromMenu(body);
+    return send(response, r.error ? 403 : 200, r.error ? { ok: false, ...r } : r);
+  }
   if (call === 'POST /api/firstkick/owner') {
     const r = await sanctions.fromHeadset(body, auth.visitor(request));
     return send(response, r.error ? 403 : 200, r.error ? { ok: false, ...r } : r);
@@ -118,6 +124,7 @@ async function api(request, response, route) {
   if (call === 'POST /api/owner/support') { const error = await auth.saveSupport(body); return answer(error ? { error } : { ok: true }); }
   if (call === 'POST /api/owner/headset') return answer(await sanctions.allow(body));
   if (call === 'POST /api/owner/player') return answer(await sanctions.decide(body));
+  if (call === 'POST /api/owner/menu') return answer(await sanctions.giveMenu(body));
   if (call === 'POST /api/owner/badge') return answer(await fk.setBadge(body));
   if (call === 'POST /api/owner/review') return answer(await requests.review(body));
   if (call === 'POST /api/owner/order') return answer(await fk.decide(body));
