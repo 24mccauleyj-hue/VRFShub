@@ -66,10 +66,11 @@ async function api(request, response, route) {
   if (call === 'POST /api/firstkick/badges') {
     const [mine, state] = await Promise.all([fk.forGame(body), sanctions.state(body)]);
     const who = fk.cleanId(body.id);
-    return answer(mine.error ? mine : { ...mine, banned: state.banned, frozen: state.frozen, help: who.game ? help.codeFor(who.id) : '' });
+    return answer(mine.error ? mine : { ...mine, banned: state.banned, frozen: state.frozen, style: state.style || 0, help: who.game ? help.codeFor(who.id) : '' });
   }
   if (call === 'POST /api/firstkick/state') return answer(await sanctions.state(body));
   if (call === 'POST /api/firstkick/meeting') return answer(sanctions.joinMeeting(body));
+  if (call === 'POST /api/firstkick/event') return answer(sanctions.joinEvent(body));
   if (call === 'POST /api/firstkick/owner') {
     const r = await sanctions.fromHeadset(body, auth.visitor(request));
     return send(response, r.error ? 403 : 200, r.error ? { ok: false, ...r } : r);

@@ -9,6 +9,8 @@ const { cleanId, badgesOf } = require('./firstkick');
 
 const HEADSETS_KEY = 'firstkick:owner-headsets'; // hash of the headset's key -> { id, at }
 const CASES_KEY = 'firstkick:sanctions'; // "B-972-152" -> { name, banned, frozen }
+const STYLES_KEY = 'firstkick:styles'; // "B-972-152" -> card style the owner gave them, 1 to 3
+const STYLES = 3;
 const KEEP_MS = 30 * 1000;
 const ASK_MS = 10 * 60 * 1000;
 const FROZEN_MS = 60 * 60 * 1000; // nobody stays frozen because it was forgotten
@@ -41,13 +43,34 @@ async function load(fresh) {
 const cold = (c) => Boolean(c && c.frozen && Date.now() - c.frozen < FROZEN_MS);
 async function list() { return [...(await load())].map(([id, c]) => ({ id, name: c.name, banned: c.banned, frozen: cold(c) })).filter((c) => c.banned || c.frozen); }
 
+/* Card styles. Nobody can earn one: only the owner's headset gives them. */
+let styles = null;
+let stylesAt = 0;
+let stylesTurn = 0;
+async function styleOf(id) {
+  if (!styles || Date.now() - stylesAt >= KEEP_MS) {
+    const mine = ++stylesTurn;
+    const raw = await redis.command('HGETALL', STYLES_KEY);
+    const all = new Map();
+    for (let i = 0; i < raw.length; i += 2) all.set(raw[i], Number(raw[i + 1]));
+    if (mine !== stylesTurn) return all.get(id) || 0;
+    styles = all; stylesAt = Date.now();
+  }
+  return styles.get(id) || 0;
+}
+async function giveStyle(id, style) {
+  if (style) await redis.command('HSET', STYLES_KEY, id, String(style));
+  else await redis.command('HDEL', STYLES_KEY, id);
+  stylesTurn += 1; styles = null;
+}
+
 /* What every game asks about a player: their badges too, so nobody can wear one they were not given. */
 async function state(body) {
   const who = cleanId(body.id);
   if (!who) return { error: "That isn't a player ID. It looks like B-972-152." };
-  const [cases, badges] = await Promise.all([load(), badgesOf(who.id)]);
+  const [cases, badges, style] = await Promise.all([load(), badgesOf(who.id), styleOf(who.id)]);
   const c = cases.get(who.id);
-  return { ok: true, banned: Boolean(c && c.banned), frozen: cold(c), badges };
+  return { ok: true, banned: Boolean(c && c.banned), frozen: cold(c), badges, style };
 }
 
 let line = Promise.resolve();
@@ -85,7 +108,10 @@ async function fromHeadset(body, visitor) {
   if (!allowed) return { error: 'The owner has not allowed this headset.', allowed: false };
   if (body.act === 'list') return { ok: true, allowed, list: await list() };
   if (body.act === 'meeting') return callMeeting(body);
+  if (body.act === 'event') return callEvent(me.id, body);
   const who = cleanId(body.player);
+  const gift = /^style-(\d)$/.exec(String(body.act));
+  if (gift && who && Number(gift[1]) <= STYLES) { await giveStyle(who.id, Number(gift[1])); return { ok: true, allowed, list: await list() }; }
   if (!['freeze', 'unfreeze', 'ban', 'unban'].includes(body.act) || !who) return { error: 'That did not work.' };
   if (who.id === me.id) return { error: "You can't do that to yourself." };
   await change(who.id, body.name, body.act);
@@ -109,6 +135,30 @@ function joinMeeting(body) {
   const now = Date.now();
   if (!who || !meeting || body.ticket !== meeting.ticket || now - meeting.at > MEETING_OPEN_MS || !meeting.players.has(who.id)) return { error: 'There is no meeting.' };
   return { ok: true, wait: meeting.at + MEETING_START_MS - now };
+}
+
+/* Everything else the owner can start for the people in the same lobby or match. Works like the meeting: the ticket says nothing by itself,
+   every game asks here what it stands for and whether it is meant for its player. */
+const EVENTS = ['moon', 'lights', 'lava', 'stop', 'state', 'look'];
+const EVENT_OPEN_MS = 12 * 1000;
+const EVENT_START_MS = 2 * 1000;
+const events = new Map(); // ticket -> { kind, arg, by, at, players }
+function callEvent(by, body) {
+  const now = Date.now();
+  for (const [k, e] of events) if (now - e.at > EVENT_OPEN_MS) events.delete(k);
+  if (!EVENTS.includes(body.kind) || !/^[A-Za-z0-9-]{0,40}$/.test(String(body.arg || ''))) return { error: 'That did not work.' };
+  if (events.size >= 40) return { error: 'Too fast. Wait a moment.' };
+  const players = (Array.isArray(body.players) ? body.players.slice(0, 20) : []).map(cleanId).filter(Boolean).map((p) => p.id);
+  const ticket = `EVENT-${crypto.randomBytes(16).toString('hex')}`;
+  events.set(ticket, { kind: body.kind, arg: String(body.arg || ''), by, at: now, players: new Set(players) });
+  return { ok: true, allowed: true, ticket, wait: EVENT_START_MS };
+}
+function joinEvent(body) {
+  const who = cleanId(body.id);
+  const e = events.get(String(body.ticket || ''));
+  const now = Date.now();
+  if (!who || !e || now - e.at > EVENT_OPEN_MS || !e.players.has(who.id)) return { error: 'There is no event.' };
+  return { ok: true, kind: e.kind, arg: e.arg, by: e.by, wait: Math.max(0, e.at + EVENT_START_MS - now) };
 }
 
 /* The owner page, behind the password. */
@@ -136,4 +186,4 @@ async function decide(body) {
   return { ok: true };
 }
 
-module.exports = { state, joinMeeting, fromHeadset, page, allow, decide };
+module.exports = { state, joinMeeting, joinEvent, fromHeadset, page, allow, decide };
