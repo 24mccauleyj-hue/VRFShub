@@ -104,7 +104,7 @@
   const show = (() => {
     const c = $("spin"), g = c.getContext("2d"), N = 24, sheets = new Map();
     let id = null, turn = 0, speed = 0, from = null, grab = null, drop = 0, leave = 0, last = 0, moving = false;
-    function get(k) { let s = sheets.get(k); if (!s) { s = { spin: new Image(), still: new Image() }; for (const i of [s.spin, s.still]) i.onload = wake; s.still.src = `/assets/items/${k}.png`; s.spin.src = `/assets/spin/${k}.webp?v=2`; sheets.set(k, s); } return s; }
+    function get(k) { let s = sheets.get(k); if (!s) { s = { spin: new Image(), still: new Image() }; for (const i of [s.spin, s.still]) i.onload = wake; s.still.src = `/assets/items/${k}.png`; s.spin.src = `/assets/spin/${k}.webp?v=3`; sheets.set(k, s); } return s; }
     const ready = (i) => i.complete && i.naturalWidth > 0;
     function paint() {
       g.clearRect(0, 0, c.width, c.height); if (!id) return;

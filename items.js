@@ -52,6 +52,7 @@ module.exports = {
     { id: 'gloves_sz', name: 'STATZONE gloves', text: 'White bars on black, the logo on hand and cuff.' },
     { id: 'hat_sz', name: 'STATZONE bucket hat', text: 'Black crown, white brim, the logo in front and on top.' },
     { id: 'hat_soda_sz', name: 'STATZONE soda hat', text: 'Two black cans, two striped straws.' },
+    { id: 'scarf_sz', name: 'STATZONE pink scarf', text: 'RIOT on one end, JETTY on the other, the logo under both.' },
     { id: 'ball_sz', name: 'STATZONE ball', text: 'The logo on every black panel.' },
     { id: 'mask_eye_sz', name: 'STATZONE eye mask', text: 'White bars and a white edge round the eyes.' },
     { id: 'mask_gas_sz', name: 'STATZONE gas mask', text: 'White front with the logo, two black filters.' },
