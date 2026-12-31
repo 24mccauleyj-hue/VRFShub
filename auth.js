@@ -21,7 +21,7 @@ const IDLE_SECONDS = 60 * 60;
 const PLAYER_SECONDS = 30 * 24 * 60 * 60;
 const WINDOW_MS = 15 * 60 * 1000;
 /* These are always on the owner page. More can be added there. The owner gives each one its login. */
-const FIRST = Object.fromEntries(['FKSL', 'FVL', 'KSL', 'BFA', 'UVL', 'VRFN', 'VXL', 'LUKE', 'CH'].map((league) => [league.toLowerCase(), { league, manager: '', user: '', salt: '', hash: '' }]));
+const FIRST = Object.fromEntries(['FKSL', 'FVL', 'KSL', 'BFA', 'UVL', 'VRFN', 'VXL', 'LUKE', 'CH', 'STATZONE'].map((league) => [league.toLowerCase(), { league, manager: '', user: '', salt: '', hash: '' }]));
 
 const sha = (text) => crypto.createHash('sha256').update(String(text)).digest();
 const same = (a, b) => crypto.timingSafeEqual(sha(a), sha(b));
