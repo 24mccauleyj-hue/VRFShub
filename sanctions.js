@@ -5,6 +5,7 @@
 
 const crypto = require('crypto');
 const redis = require('./redis');
+const kicks = require('./kicks');
 const { cleanId, badgesOf } = require('./firstkick');
 
 const HEADSETS_KEY = 'firstkick:owner-headsets'; // hash of the headset's key -> { id, at }
@@ -221,6 +222,7 @@ async function fromHeadset(body, visitor) {
   if (body.act === 'list') return { ok: true, allowed, list: await list() };
   if (body.act === 'meeting') return callMeeting(body);
   if (body.act === 'event') return callEvent(me.id, body);
+  if (body.act === 'kicks') { const r = await kicks.owner(body); return r.error ? r : { ...r, allowed }; }
   const who = cleanId(body.player);
   const gift = /^style-(\d)$/.exec(String(body.act));
   if (gift && who && Number(gift[1]) <= STYLES) { await giveStyle(who.id, Number(gift[1])); return { ok: true, allowed, list: await list() }; }

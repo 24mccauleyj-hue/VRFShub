@@ -124,6 +124,7 @@ async function api(request, response, route) {
   if (call === 'POST /api/owner/support') { const error = await auth.saveSupport(body); return answer(error ? { error } : { ok: true }); }
   if (call === 'POST /api/owner/headset') return answer(await sanctions.allow(body));
   if (call === 'POST /api/owner/player') return answer(await sanctions.decide(body));
+  if (call === 'POST /api/owner/kicks') return answer(await kicks.owner(body));
   if (call === 'POST /api/owner/menu') return answer(await sanctions.giveMenu(body));
   if (call === 'POST /api/owner/badge') return answer(await fk.setBadge(body));
   if (call === 'POST /api/owner/review') return answer(await requests.review(body));

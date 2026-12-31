@@ -94,7 +94,15 @@
       </section>
 
       <section id="players" class="two" hidden>
-        <div class="stack"><form id="menu-form" class="box" novalidate>
+        <div class="stack"><form id="kicks-form" class="box" novalidate>
+          <h2>KICKS of a player</h2>
+          <label for="kicks-id">Player ID</label><input id="kicks-id" type="text" placeholder="B-972-152" autocomplete="off" spellcheck="false" maxlength="12">
+          <label for="kicks-n">How many</label><input id="kicks-n" type="text" inputmode="numeric" placeholder="100" autocomplete="off" maxlength="7">
+          <div class="menu-picks"><button class="go" type="submit" value="give">Give</button> <button class="go no" type="submit" value="take">Take away</button> <button class="plain" type="submit" value="set">Set to this number</button> <button class="plain" type="submit" value="see">Look up</button></div>
+          <p id="kicks-note" class="note" role="status">Type an ID and look it up to see what they have.</p>
+          <ul id="kicks-list" class="people" hidden></ul>
+          </form>
+        <form id="menu-form" class="box" novalidate>
           <h2>Give a menu</h2>
           <label for="menu-id">Player ID</label><input id="menu-id" type="text" placeholder="B-972-152" autocomplete="off" spellcheck="false" maxlength="12">
           <label for="menu-name">Name, so you remember who it is</label><input id="menu-name" type="text" autocomplete="off" spellcheck="false" maxlength="24">
