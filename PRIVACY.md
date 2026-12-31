@@ -1,6 +1,6 @@
 # FIRST KICK Privacy Policy
 
-Last updated: 30 December 2026
+Last updated: 31 December 2026
 
 This policy is for the VR game **FIRST KICK** on Meta Quest and its website, https://vrfshub.onrender.com. The game is made by Tokyoiscool and published by RIOT FK ("we").
 
@@ -63,7 +63,7 @@ A practice lobby is open to anyone, so don't say anything private there. We can'
 
 ## What our website keeps
 
-We only keep something about a player if they are given a badge or a league item, or are banned or frozen:
+We only keep something about a player if they are given a badge or a league item, are banned or frozen, or send us a ticket on the help desk:
 
 - the short player ID, for example B-972-152
 - the player name typed in by the person who gave the badge
@@ -71,7 +71,13 @@ We only keep something about a player if they are given a badge or a league item
 - if the owner banned or froze the player in online play: the short player ID, the player name and since when a freeze lasts
 - who sent an item, when, the reason they wrote, and whether it was accepted and has arrived in the game
 
-League managers and the owner have a login for the website. For them we also keep a username, a protected (hashed) password and a cookie that keeps them logged in. We use the IP address of login attempts to stop people from guessing passwords.
+- if they use the help desk: the short player ID, the tickets and messages they send, our answers and the times
+
+### Help desk
+
+You log in on the help desk with your short player ID and a code that the game shows you. A cookie keeps you logged in for up to 30 days, or until you log out. The owner and our support team can read your tickets, other players can't. Please don't write private things such as your real name, address or passwords in a ticket.
+
+League managers, support and the owner have a login for the website. For them we also keep a username, a protected (hashed) password and a cookie that keeps them logged in. We use the IP address of login attempts to stop people from guessing passwords.
 
 ## Who else handles data
 
@@ -84,12 +90,12 @@ We don't sell your data and we don't use it for ads.
 
 ## How long we keep it
 
-We keep badge and item records for as long as the game is running, or until you ask us to delete them. A ban is kept until it is lifted. A freeze ends after an hour at the latest.
+We keep badge and item records for as long as the game is running, or until you ask us to delete them. A ban is kept until it is lifted. A freeze ends after an hour at the latest. A ticket is deleted 90 days after it was closed.
 
 ## Deleting your data
 
 - **On your headset:** uninstall FIRST KICK. This deletes the game's saved data from the headset.
-- **On our website:** write to **24mccauleyj@gmail.com** and include your player ID. You can find it on your profile in the game. We'll delete your badge and item records within 30 days. We may keep the player ID of a banned player, so the ban keeps working. You can also ask us what we have about you, or ask us to correct it.
+- **On our website:** write to **24mccauleyj@gmail.com** and include your player ID. You can find it on your profile in the game. We'll delete your badge and item records and your tickets within 30 days. We may keep the player ID of a banned player, so the ban keeps working. You can also ask us what we have about you, or ask us to correct it.
 
 ## Children
 

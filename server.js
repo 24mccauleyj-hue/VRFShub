@@ -9,9 +9,10 @@ const auth = require('./auth');
 const fk = require('./firstkick');
 const requests = require('./requests');
 const sanctions = require('./sanctions');
+const help = require('./help');
 
 const PORT = Number(process.env.PORT) || 3000;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ttf': 'font/ttf' };
 const SAFE = {
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
@@ -19,8 +20,8 @@ const SAFE = {
 };
 
 /* Only these files can be opened. */
-const files = new Map([['/', 'index.html'], ['/index.html', 'index.html'], ['/owner', 'index.html'], ['/owner.html', 'index.html'], ['/site.css', 'site.css'], ['/site.js', 'site.js'], ['/assets/logo.png', 'assets/logo.png']]);
-for (const dir of ['badges', 'items', 'fonts', 'leagues', 'spin']) {
+const files = new Map([['/', 'index.html'], ['/index.html', 'index.html'], ['/owner', 'index.html'], ['/owner.html', 'index.html'], ['/help', 'help.html'], ['/desk.js', 'desk.js'], ['/desk.css', 'desk.css'], ['/site.css', 'site.css'], ['/site.js', 'site.js'], ['/assets/logo.png', 'assets/logo.png']]);
+for (const dir of ['help', 'badges', 'items', 'fonts', 'leagues', 'spin']) {
   const full = path.join(__dirname, 'assets', dir);
   if (fs.existsSync(full)) for (const f of fs.readdirSync(full)) if (TYPES[path.extname(f)]) files.set(`/assets/${dir}/${f}`, `assets/${dir}/${f}`);
 }
@@ -54,7 +55,7 @@ async function api(request, response, route) {
   let body = {};
   if (post) {
     // Only a league that is logged in may send something as big as a picture.
-    let most = 4000;
+    let most = route.startsWith('/api/help') ? 8000 : 4000;
     if (route === '/api/league/request') { const me = await auth.whoIs(request); if (me && me.role === 'league') most = 600 * 1024; }
     if (!own(request)) return send(response, 400, { ok: false, error: 'Bad request.' });
     try { body = await read(request, most); } catch { return send(response, 400, { ok: false, error: 'That request was not valid.' }); }
@@ -64,7 +65,8 @@ async function api(request, response, route) {
 
   if (call === 'POST /api/firstkick/badges') {
     const [mine, state] = await Promise.all([fk.forGame(body), sanctions.state(body)]);
-    return answer(mine.error ? mine : { ...mine, banned: state.banned, frozen: state.frozen });
+    const who = fk.cleanId(body.id);
+    return answer(mine.error ? mine : { ...mine, banned: state.banned, frozen: state.frozen, help: who.game ? help.codeFor(who.id) : '' });
   }
   if (call === 'POST /api/firstkick/state') return answer(await sanctions.state(body));
   if (call === 'POST /api/firstkick/meeting') return answer(sanctions.joinMeeting(body));
@@ -74,9 +76,25 @@ async function api(request, response, route) {
   }
   if (call === 'POST /api/login') {
     const r = await auth.login(request, body.user, body.pass);
-    return r.cookie ? send(response, 200, { ok: true }, { 'Set-Cookie': r.cookie }) : send(response, r.status, { ok: false, error: r.error });
+    return r.cookie ? send(response, 200, { ok: true, go: r.go || '' }, { 'Set-Cookie': r.cookie }) : send(response, r.status, { ok: false, error: r.error });
   }
   if (call === 'POST /api/logout') return send(response, 200, { ok: true }, { 'Set-Cookie': await auth.logout(request) });
+
+  if (call === 'POST /api/help/start') return answer(help.start(request, body));
+  if (call === 'POST /api/help/confirm') {
+    const r = await help.confirm(body);
+    return r.error ? answer(r) : send(response, 200, { ok: true }, { 'Set-Cookie': r.cookie });
+  }
+  if (call === 'POST /api/help/logout') return send(response, 200, { ok: true }, { 'Set-Cookie': await auth.helpLogout(request) });
+  if (route.startsWith('/api/help')) {
+    const who = await auth.whoHelps(request);
+    if (call === 'GET /api/help') return send(response, 200, { ok: true, me: who, topics: help.TOPICS, tickets: who ? await help.list(who) : [] });
+    if (!who) return send(response, 401, { ok: false, error: 'Log in first.' });
+    if (call === 'POST /api/help/ticket') return answer(await help.open(who, body));
+    if (call === 'POST /api/help/reply') return answer(await help.reply(who, body));
+    if (call === 'POST /api/help/close') return answer(await help.close(who, body));
+    return send(response, 404, { ok: false, error: 'Not found.' });
+  }
 
   const me = await auth.whoIs(request);
   if (call === 'GET /api/me') return send(response, 200, { ok: true, me });
@@ -91,9 +109,10 @@ async function api(request, response, route) {
   if (owner ? !me || me.role !== 'owner' : !me || me.role !== 'league') return send(response, me ? 403 : 401, { ok: false, error: 'Log in first.' });
 
   if (call === 'GET /api/owner') {
-    const [people, leagues, orders, asked, players] = await Promise.all([fk.people(), auth.leagues(), fk.orders(), requests.list(), sanctions.page()]);
-    return send(response, 200, { ok: true, people, orders, requests: asked, players, leagues: Object.entries(leagues).map(([key, l]) => ({ key, league: l.league, manager: l.manager, user: l.user, on: Boolean(l.hash), items: fk.itemsOf(key).length })) });
+    const [people, leagues, orders, asked, players, tickets, support] = await Promise.all([fk.people(), auth.leagues(), fk.orders(), requests.list(), sanctions.page(), help.count(), auth.hasSupport()]);
+    return send(response, 200, { ok: true, people, orders, requests: asked, players, tickets, support, leagues: Object.entries(leagues).map(([key, l]) => ({ key, league: l.league, manager: l.manager, user: l.user, on: Boolean(l.hash), items: fk.itemsOf(key).length })) });
   }
+  if (call === 'POST /api/owner/support') { const error = await auth.saveSupport(body); return answer(error ? { error } : { ok: true }); }
   if (call === 'POST /api/owner/headset') return answer(await sanctions.allow(body));
   if (call === 'POST /api/owner/player') return answer(await sanctions.decide(body));
   if (call === 'POST /api/owner/badge') return answer(await fk.setBadge(body));

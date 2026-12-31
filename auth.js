@@ -11,10 +11,14 @@ const closed = require('./closed');
 const scrypt = promisify(crypto.scrypt);
 const OWNER_USER = 'riot'; // capital letters don't matter
 const OWNER_PASSWORD = (process.env.OWNER_PASSWORD || '').trim();
+const SUPPORT_USER = 'support';
 const COOKIE = 'fk_session';
+const HELP_COOKIE = 'fk_help'; // the help desk has its own, so the owner can look at it without logging out here
 const SESSION = 'firstkick:session:';
 const LEAGUES = 'firstkick:leagues';
+const SUPPORT = 'firstkick:support'; // { salt, hash }, set on the owner page
 const IDLE_SECONDS = 60 * 60;
+const PLAYER_SECONDS = 30 * 24 * 60 * 60;
 const WINDOW_MS = 15 * 60 * 1000;
 /* These are always on the owner page. More can be added there. The owner gives each one its login. */
 const FIRST = Object.fromEntries(['FKSL', 'FVL', 'KSL', 'BFA', 'UVL', 'VRFN', 'VXL', 'LUKE', 'CH'].map((league) => [league.toLowerCase(), { league, manager: '', user: '', salt: '', hash: '' }]));
@@ -46,14 +50,14 @@ function visitor(request) {
   return String(real || request.socket.remoteAddress || 'unknown').slice(0, 64);
 }
 
-function tokenOf(request) {
+function tokenOf(request, which = COOKIE) {
   for (const part of String(request.headers.cookie || '').split(';')) {
     const [name, value] = part.trim().split('=');
-    if (name === COOKIE && /^[0-9a-f]{64}$/.test(value || '')) return SESSION + sha(value).toString('hex');
+    if (name === which && /^[0-9a-f]{64}$/.test(value || '')) return SESSION + sha(value).toString('hex');
   }
   return null;
 }
-const cookie = (value, seconds) => `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${seconds}${process.env.RENDER ? '; Secure' : ''}`;
+const cookie = (value, seconds, which = COOKIE) => `${which}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${seconds}${process.env.RENDER ? '; Secure' : ''}`;
 
 /* { role: 'owner', name } or { role: 'league', key, league, name } or null */
 async function whoIs(request) {
@@ -73,6 +77,41 @@ async function whoIs(request) {
   return me;
 }
 
+/* The help desk: { role: 'player', id }, { role: 'support' }, { role: 'owner' } or null */
+async function whoHelps(request) {
+  const key = tokenOf(request, HELP_COOKIE);
+  const session = key && (await redis.get(key));
+  if (session && session.role === 'player') { await redis.expire(key, PLAYER_SECONDS); return { role: 'player', id: session.id }; }
+  if (session && session.role === 'support') {
+    const s = await redis.get(SUPPORT);
+    if (s && s.salt === session.mark) { await redis.expire(key, IDLE_SECONDS); return { role: 'support' }; }
+    await redis.del(key);
+  }
+  const me = await whoIs(request);
+  return me && me.role === 'owner' ? { role: 'owner' } : null;
+}
+async function helpSession(session) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const long = session.role === 'player';
+  await redis.command('SET', SESSION + sha(token).toString('hex'), JSON.stringify(session), 'EX', long ? PLAYER_SECONDS : IDLE_SECONDS);
+  return cookie(token, long ? PLAYER_SECONDS : 12 * 60 * 60, HELP_COOKIE);
+}
+async function helpLogout(request) {
+  const key = tokenOf(request, HELP_COOKIE);
+  if (key) { await redis.del(key); return cookie('', 0, HELP_COOKIE); }
+  return logout(request);
+}
+async function hasSupport() { return Boolean(await redis.get(SUPPORT)); }
+/* An empty password switches the login off. Either way everybody who is logged in as support is logged out. */
+async function saveSupport(body) {
+  if (body.off === true) { await redis.del(SUPPORT); return null; }
+  const pass = String(body.pass || '').trim();
+  if (pass.length < 8 || pass.length > 200) return 'The password needs at least 8 characters.';
+  const salt = crypto.randomBytes(16).toString('hex');
+  await redis.set(SUPPORT, { salt, hash: await hashOf(pass, salt) });
+  return null;
+}
+
 async function login(request, user, pass) {
   const name = String(user || '').trim().toLowerCase().slice(0, 40);
   const word = String(pass || '').trim().slice(0, 200);
@@ -82,6 +121,10 @@ async function login(request, user, pass) {
   let session = null;
   if (name === OWNER_USER) {
     if (OWNER_PASSWORD && same(word, OWNER_PASSWORD)) session = { role: 'owner', mark: sha(OWNER_PASSWORD).toString('hex') };
+  } else if (name === SUPPORT_USER) {
+    const s = await redis.get(SUPPORT);
+    const hash = await hashOf(word, s ? s.salt : 'nobody');
+    if (s && same(hash, s.hash)) { tries.delete(ip); return { status: 200, go: '/help', cookie: await helpSession({ role: 'support', mark: s.salt }) }; }
   } else {
     const found = Object.entries(await leagues()).find(([, l]) => l.hash && l.user.toLowerCase() === name);
     const hash = await hashOf(word, found ? found[1].salt : 'nobody');
@@ -111,7 +154,7 @@ async function saveLeague(body) {
   if (closed.has(key)) return 'That league was removed. Pick another name.';
   if (!body.key && Object.hasOwn(all, key)) return 'There is already a league with that name.';
   if (!/^[A-Za-z0-9_.-]{3,24}$/.test(user)) return 'The username needs 3 to 24 letters or numbers, no spaces.';
-  if (user.toLowerCase() === OWNER_USER || Object.entries(all).some(([k, l]) => k !== key && l.user.toLowerCase() === user.toLowerCase())) return 'That username is already used.';
+  if ([OWNER_USER, SUPPORT_USER].includes(user.toLowerCase()) || Object.entries(all).some(([k, l]) => k !== key && l.user.toLowerCase() === user.toLowerCase())) return 'That username is already used.';
   const was = all[key] || { salt: '', hash: '' };
   if (!pass && !was.hash) return 'Type a password for this login.';
   if (pass && (pass.length < 8 || pass.length > 200)) return 'The password needs at least 8 characters.';
@@ -128,4 +171,4 @@ async function stopLeague(key) {
   return null;
 }
 
-module.exports = { visitor, whoIs, login, logout, leagues, saveLeague, stopLeague };
+module.exports = { sha, same, whoHelps, helpSession, helpLogout, hasSupport, saveSupport, visitor, whoIs, login, logout, leagues, saveLeague, stopLeague };

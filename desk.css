@@ -1,0 +1,24 @@
+/* The help desk. Colours and letters come from site.css */
+.front { min-height:100vh; display:flex; flex-direction:column; background:linear-gradient(90deg,rgb(8 10 18 / .93),rgb(8 10 18 / .62)),linear-gradient(0deg,var(--ink),transparent 45%),url(/assets/help/stadium.jpg) center / cover no-repeat var(--ink); }
+.desk-top { display:flex; align-items:center; justify-content:space-between; padding:20px max(20px,calc((100% - 1120px)/2)); }
+.mark { display:flex; align-items:center; gap:14px; color:var(--text); font:22px/1 Anton,Impact,sans-serif; text-decoration:none; white-space:nowrap; } .mark img { border-radius:6px; }
+.go.small { width:auto; height:44px; margin:0; padding:0 22px; font-size:17px; }
+.hero { width:min(1120px,100% - 40px); margin:auto; padding:40px 0 14vh; }
+.hero h1 { max-width:13ch; font-size:clamp(44px,8vw,92px); line-height:1.02; }
+.hero p { max-width:44ch; margin:20px 0 0; font-size:19px; } .hero .dim { font-size:16px; }
+.acts { display:flex; flex-wrap:wrap; gap:14px; margin-top:32px; } .acts .go { margin:0; }
+.sign { width:min(400px,100% - 40px); margin:auto; padding:24px 0 12vh; } .sign .box { padding:28px; background:rgb(15 19 32 / .94); }
+.sign > .plain { display:block; margin:18px auto 0; color:var(--text); }
+.steps { margin:0; padding-left:20px; } .steps li { margin:6px 0; }
+.code { height:68px; font-size:34px; letter-spacing:.14em; text-align:center; font-variant-numeric:tabular-nums; }
+.foot { margin:12px 0 0; color:var(--dim); font-size:15px; } .foot strong { color:var(--text); font-weight:400; }
+.new { width:min(640px,100%); margin:0 auto; } #n-tip:empty { display:none; }
+.tickets { margin:0; padding:0; list-style:none; }
+.row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 24px; width:100%; padding:18px 0; border:0; border-top:1px solid var(--line); background:none; text-align:left; }
+.row strong { font-weight:400; font-size:18px; overflow-wrap:anywhere; } .row:hover strong { color:var(--cyan); } .row span { color:var(--dim); font-size:15px; } .row .state { color:var(--dim); } .row .state.wait { color:var(--warm); } .row .state.done { color:var(--good); } .row > :nth-child(even) { text-align:right; }
+.t-head { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; margin:12px 0 28px; } .t-head h1 { font-size:clamp(28px,4vw,40px); overflow-wrap:anywhere; } .t-head p { margin:8px 0 0; }
+.talk { display:grid; gap:14px; margin:0; padding:0; list-style:none; }
+.talk li { width:fit-content; max-width:min(680px,88%); padding:14px 18px; border-radius:8px; background:var(--panel); } .talk li.mine { justify-self:end; background:var(--raised); }
+.talk p { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; } .talk small { margin:0 0 6px; } .talk .team small { color:var(--cyan); }
+#reply { margin-top:28px; } #reply .go { margin-top:14px; }
+@media (max-width:560px) { .top .mark span { display:none; } #who { display:none; } .t-head { flex-direction:column; } .acts .go { width:100%; } }

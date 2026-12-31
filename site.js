@@ -89,6 +89,7 @@
     $("l-hint").textContent = l && l.on ? "Leave the password empty to keep the one they have." : "At least 8 characters."; note("league-note", "", "");
   }
   function drawLeagues() {
+    $("support-state").textContent = data.support ? "Support can log in on the help desk and answer tickets." : "Nobody can log in as support yet. Set a password first."; $("support-off").hidden = !data.support;
     $("league-list").replaceChildren(...data.leagues.map((l) => {
       const li = make("li"), who = make("button", "who"); who.type = "button"; who.append(make("strong", "", l.league), make("small", "", `${l.manager || "Nobody runs it yet"}, ${l.on ? "logs in as " + l.user : "no login yet"}, ${l.items === 1 ? "1 item" : l.items + " items"}`)); who.onclick = () => { edit(l); $("l-user").focus(); }; li.append(who);
       if (l.on) { const off = make("button", "plain", "Turn off login"); off.type = "button"; off.onclick = () => { if (confirm(`${l.manager} can't log in any more until you set a new password. Turn it off?`)) once(async () => { await call("/api/owner/league/stop", { key: l.key }); await load(); edit(data.leagues.find((x) => x.key === l.key)); }); }; li.append(off); }
@@ -226,7 +227,7 @@
   const OWNER = { orders: ["Orders", drawOrders], requests: ["Requests", drawRequests], badges: ["Badges", drawBadges], players: ["Players", drawPlayers], leagues: ["Leagues", drawLeagues] };
   const LEAGUE = { league: ["Items", drawLeague], ask: ["Request an item", drawAsk] };
   function draw() {
-    $("login").hidden = Boolean(me); $("app").hidden = !me; document.title = me ? (me.role === "owner" ? "Owner" : me.league) + " · FIRST KICK" : "FIRST KICK";
+    $("login").hidden = $("help-link").hidden = Boolean(me); $("app").hidden = !me; document.title = me ? (me.role === "owner" ? "Owner" : me.league) + " · FIRST KICK" : "FIRST KICK";
     if (!me) { data = null; seen = null; document.body.dataset.league = ""; return; }
     const owner = me.role === "owner", tabs = owner ? OWNER : LEAGUE; if (!Object.hasOwn(tabs, tab)) tab = Object.keys(tabs)[0];
     const open = (list) => (owner && data ? list.filter((r) => r.status === "pending").length : 0), waiting = data && owner ? { requests: open(data.requests), orders: open(data.orders), players: data.players.asking.length } : {}, crest = owner ? "" : CRESTS[me.key] || ""; document.body.dataset.league = owner ? "" : me.key; $("crest").hidden = !crest; if (crest && !$("crest").src) $("crest").src = crest; $("hello").textContent = owner ? tabs[tab][0] : `Welcome, ${me.name}`;
@@ -237,12 +238,14 @@
   async function load() { const r = await call(me.role === "owner" ? "/api/owner" : "/api/league"); if (r.ok && me) { data = r; draw(); } return r; }
   async function start() { const r = await call("/api/me"); me = r.me || null; draw(); if (!r.ok) note("login-note", "bad", r.error); if (me) { await load(); if (data && data.leagues) edit(data.leagues.find((l) => !l.on)); } else $("user").focus(); }
 
-  $("login-form").onsubmit = (e) => { e.preventDefault(); once(async () => { note("login-note", "", "Logging in…"); const r = await call("/api/login", { user: $("user").value, pass: $("pass").value }); if (!r.ok) return note("login-note", "bad", r.error); $("pass").value = ""; note("login-note", "", ""); await start(); }); };
+  $("login-form").onsubmit = (e) => { e.preventDefault(); once(async () => { note("login-note", "", "Logging in…"); const r = await call("/api/login", { user: $("user").value, pass: $("pass").value }); if (!r.ok) return note("login-note", "bad", r.error); $("pass").value = ""; note("login-note", "", ""); if (r.go) { location.href = r.go; return; } await start(); }); };
   $("logout").onclick = async () => { await call("/api/logout", {}); location.reload(); };
   $("find").oninput = drawOrders;
   $("badge-id").oninput = () => { const p = person(); if (p) $("badge-name").value = p.name; note("badge-note", "", "Tap a badge to give it. Tap it again to take it away."); drawBadges(); };
   $("badge-form").onsubmit = (e) => e.preventDefault();
   $("ban-form").onsubmit = (e) => { e.preventDefault(); once(async () => { const r = await call("/api/owner/player", { player: $("ban-id").value, name: $("ban-name").value, act: "ban" }); if (!r.ok) return note("ban-note", "bad", r.error); const id = $("ban-id").value; $("ban-id").value = $("ban-name").value = ""; await load(); note("ban-note", "good", `${id} can't play online any more.`); }); };
+  $("support-form").onsubmit = (e) => { e.preventDefault(); once(async () => { const r = await call("/api/owner/support", { pass: $("sup-pass").value }); if (!r.ok) return note("support-note", "bad", r.error); $("sup-pass").value = ""; await load(); note("support-note", "good", "Saved. Support can log in now."); }); };
+  $("support-off").onclick = () => { if (confirm("Support can't log in any more until you set a new password. Turn it off?")) once(async () => { await call("/api/owner/support", { off: true }); await load(); note("support-note", "", "Support login is off."); }); };
   $("league-new").onclick = () => { edit(null); $("l-league").focus(); };
   $("league-form").onsubmit = (e) => { e.preventDefault(); once(async () => {
     const name = $("l-manager").value.trim() || $("l-league").value.trim(), r = await call("/api/owner/league", { key: editing, league: $("l-league").value, manager: name, user: $("l-user").value, pass: $("l-pass").value });

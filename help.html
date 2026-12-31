@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Help desk · FIRST KICK</title>
+  <link rel="icon" href="/assets/logo.png">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/desk.css">
+  <script src="/desk.js" defer></script>
+</head>
+<body>
+  <div id="front" class="front" hidden>
+    <header class="desk-top">
+      <a class="mark" href="/help"><img src="/assets/logo.png" alt="FIRST KICK" width="48" height="48"><span>Help desk</span></a>
+      <button id="top-login" class="go small" type="button">Log in</button>
+    </header>
+
+    <main id="hero" class="hero">
+      <h1>Need help with FIRST KICK?</h1>
+      <p>Send a ticket and our team will answer you here.</p>
+      <div class="acts"><button id="hero-login" class="go" type="button">Log in to send a ticket</button><button id="hero-support" class="go no" type="button">I'm support</button></div>
+      <p class="dim">All you need is your player ID and your headset.</p>
+    </main>
+
+    <main id="sign" class="sign" hidden>
+      <form id="id-form" class="box" novalidate>
+        <h2>Log in</h2>
+        <label for="my-id">Your player ID</label>
+        <input id="my-id" type="text" placeholder="B-972-152" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="12">
+        <small>You find it in the game: menu, Profile.</small>
+        <button class="go" type="submit">Get my code</button>
+        <p id="id-note" class="note" role="alert"></p>
+      </form>
+      <form id="code-form" class="box" hidden novalidate>
+        <h2>Type your code</h2>
+        <ol class="steps"><li>Put on your headset and start FIRST KICK.</li><li>Open the menu. Your code is above it.</li><li>Type it here.</li></ol>
+        <label for="my-code">Code from the game</label>
+        <input id="my-code" class="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="000 000" maxlength="7">
+        <button class="go" type="submit">Log in</button>
+        <p id="code-note" class="note" role="alert"></p>
+        <p class="foot">Logging in as <strong id="code-id"></strong>. <button id="other-id" class="plain" type="button">Use another ID</button></p>
+      </form>
+      <form id="support-form" class="box" hidden novalidate>
+        <h2>Support login</h2>
+        <label for="s-user">Username</label>
+        <input id="s-user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40">
+        <label for="s-pass">Password</label>
+        <input id="s-pass" type="password" autocomplete="current-password" maxlength="200">
+        <button class="go" type="submit">Log in</button>
+        <p id="support-note" class="note" role="alert"></p>
+      </form>
+      <button id="swap" class="plain" type="button"></button>
+    </main>
+  </div>
+
+  <div id="desk" hidden>
+    <header class="top">
+      <a class="mark" href="/help"><img src="/assets/logo.png" alt="FIRST KICK" width="48" height="48"><span>Help desk</span></a>
+      <nav id="tabs"></nav>
+      <span id="who" class="dim"></span>
+      <button id="logout" class="plain" type="button">Log out</button>
+    </header>
+    <main class="page">
+      <form id="new" class="box new" hidden novalidate>
+        <h2>Send a ticket</h2>
+        <label for="n-topic">What is it about?</label><select id="n-topic"></select>
+        <label for="n-subject">Title</label><input id="n-subject" type="text" autocomplete="off" maxlength="60">
+        <label for="n-text">Tell us what happened</label><textarea id="n-text" rows="7" maxlength="1000"></textarea>
+        <small id="n-tip"></small>
+        <button class="go" type="submit">Send ticket</button>
+        <p id="new-note" class="note" role="alert"></p>
+      </form>
+      <section id="lists" hidden>
+        <div id="find-bar" class="bar"><input id="find" type="search" placeholder="Search player ID, title or number" aria-label="Search tickets" autocomplete="off"></div>
+        <ul id="tickets" class="tickets"></ul>
+      </section>
+      <section id="ticket" hidden>
+        <button id="back" class="plain" type="button">Back to the tickets</button>
+        <div class="t-head"><div><h1 id="t-title"></h1><p id="t-sub" class="dim"></p></div><button id="t-close" class="go no small" type="button"></button></div>
+        <ol id="talk" class="talk" aria-live="polite"></ol>
+        <form id="reply" novalidate>
+          <label for="r-text">Your message</label><textarea id="r-text" rows="4" maxlength="1000"></textarea>
+          <button class="go" type="submit">Send</button>
+          <p id="reply-note" class="note" role="alert"></p>
+        </form>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

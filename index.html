@@ -11,6 +11,7 @@
   <script src="/site.js" defer></script>
 </head>
 <body>
+  <a id="help-link" class="help-link" href="/help">Help desk</a>
   <main id="login" class="login" hidden>
     <img class="login-logo" src="/assets/logo.png" alt="FIRST KICK" width="1024" height="1024">
     <form id="login-form" class="login-form" novalidate>
@@ -28,6 +29,7 @@
     <header class="top">
       <img src="/assets/logo.png" alt="FIRST KICK" width="48" height="48">
       <nav id="tabs"></nav>
+      <a class="plain" href="/help">Help desk</a>
       <button id="logout" class="plain" type="button">Log out</button>
     </header>
     <main class="page">
@@ -113,7 +115,14 @@
           <button class="go" type="submit">Save login</button>
           <p id="league-note" class="note" role="status"></p>
         </form>
-        <div><h2>Leagues</h2><ul id="league-list" class="people"></ul><button id="league-new" class="plain" type="button">Add another league</button></div>
+        <div><h2>Leagues</h2><ul id="league-list" class="people"></ul><button id="league-new" class="plain" type="button">Add another league</button>
+          <form id="support-form" class="support" novalidate>
+            <h2>Support login</h2>
+            <p id="support-state" class="dim"></p>
+            <label for="sup-pass">Password for the user "support"</label><input id="sup-pass" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="200">
+            <button class="go" type="submit">Save support login</button> <button id="support-off" class="plain" type="button">Turn off login</button>
+            <p id="support-note" class="note" role="status"></p>
+          </form></div>
       </section>
     </main>
   </div>
