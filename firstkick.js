@@ -164,11 +164,28 @@ const decide = (body) => inLine(async () => {
   return { ok: true, order };
 });
 
-/* The owner sends one from the owner panel: nobody else has to accept it. */
+/* Leagues whose items go straight to the player: the owner doesn't have to accept them. */
+const INSTANT = new Set(['statzone']);
+const instant = (league) => INSTANT.has(league);
+
+/* Sent and accepted in one go. */
 async function giveItem(me, body) {
   const sent = await sendItem(me, body);
   return sent.error ? sent : decide({ number: sent.order.number, status: 'accepted' });
 }
+
+/* What such a league still had waiting from before is cancelled. They can send it again. */
+const cancelWaiting = () => inLine(async () => {
+  let count = 0;
+  for (const { number, key, status } of await orders()) {
+    const order = instant(key) && status === 'pending' && (await readOrder(number));
+    if (!order || order.status !== 'pending' || Date.now() - order.at < 60000) continue; // a new one is being accepted right now
+    await writeOrder({ ...order, status: 'declined', cancelled: true, answer: 'Cancelled. Send it again and it goes out at once.', answered: Date.now() });
+    await redis.command('HDEL', WAITING_KEY, `${order.player}|${order.item}`);
+    count += 1;
+  }
+  return count;
+});
 
 const takeBack = (number) => inLine(async () => {
   const order = await readOrder(number);
@@ -203,4 +220,4 @@ async function forGame(body) {
   return { ok: true, badges: (now.people.get(who.id) || { badges: [] }).badges, items: has, names: has.map((id) => ({ id, name: nameOf(now.names, findItem(id)) })) };
 }
 
-module.exports = { itemsOf, shownItems, rename, people, setBadge, orders, sendItem, giveItem, decide, takeBack, forGame, cleanId, badgesOf };
+module.exports = { itemsOf, shownItems, rename, people, setBadge, orders, sendItem, giveItem, instant, cancelWaiting, decide, takeBack, forGame, cleanId, badgesOf };

@@ -33,7 +33,7 @@
       cell("Item", o.itemName); cell("Player", o.player, "id");
       cell("Why", reason(o, "Open message"));
       cell("Sent", when(o.at));
-      cell("Status", stateOf(o) === "accepted" ? "Accepted, waiting for their game" : LABEL[stateOf(o)], { locker: "got", taken: "gone", declined: "no", pending: "wait" }[stateOf(o)] || "");
+      cell("Status", stateOf(o) === "accepted" ? "Accepted, waiting for their game" : o.cancelled ? "Cancelled" : LABEL[stateOf(o)], { locker: "got", taken: "gone", declined: "no", pending: "wait" }[stateOf(o)] || "");
       if (owner) {
         const b = make("button", "plain", "Take back"); b.type = "button"; b.hidden = Boolean(o.taken) || o.status !== "accepted";
         b.onclick = () => { if (confirm(`Take ${o.itemName} away from ${o.player}?`)) once(async () => { const r = await call("/api/owner/take", { number: o.number }); if (!r.ok) alert(r.error); await load(); }); };
@@ -161,11 +161,11 @@
     $("sent").replaceChildren(...(list.length ? list.map((o) => {
       const k = stateOf(o), li = make("li", "parcel " + k), info = make("div", "parcel-what"), a = reason(o, "Discord message"), way = make("ol", "way"), old = seen && seen.get(o.number);
       info.append(make("strong", "", o.itemName), make("span", "id", o.player), a); if (seen && old !== k) li.classList.add("fresh");
-      const steps = k === "declined" ? ["Sent", "Declined"] : k === "taken" ? ["Sent", "Accepted", "Taken back"] : ["Sent", k === "pending" ? "Pending" : "Accepted", "In their locker"], done = { pending: 1, accepted: 2, locker: 3, declined: 2, taken: 3 }[k];
+      const steps = k === "declined" ? ["Sent", o.cancelled ? "Cancelled" : "Declined"] : k === "taken" ? ["Sent", "Accepted", "Taken back"] : ["Sent", k === "pending" ? "Pending" : "Accepted", "In their locker"], done = { pending: 1, accepted: 2, locker: 3, declined: 2, taken: 3 }[k];
       steps.forEach((t, i) => { const s = make("li", i < done ? "done" : i === done && k !== "declined" ? "now" : "", t); if (i === 1 && k === "pending") s.className = "now"; way.append(s); });
       li.append(picture(`/assets/items/${o.item}.png`, ""), info, way, make("p", "when", o.status === "declined" && o.answer ? `“${o.answer}”` : k === "accepted" ? "Arrives when they open the game" : when(o.at))); return li;
     }) : [make("li", "empty", "Nothing sent yet. Pick an item, type the winner's player ID and send it.")]));
-    if (seen) for (const o of list) { const k = stateOf(o), was = seen.get(o.number); if (was && was !== k) toast(k === "accepted" || k === "locker" && was === "pending" ? `Accepted! ${o.itemName} goes to ${o.player}.` : `${o.itemName} for ${o.player}: ${LABEL[k].toLowerCase()}.`, k); }
+    if (seen) for (const o of list) { const k = stateOf(o), was = seen.get(o.number); if (was && was !== k) toast(k === "accepted" || k === "locker" && was === "pending" ? `Accepted! ${o.itemName} goes to ${o.player}.` : `${o.itemName} for ${o.player}: ${o.cancelled ? "cancelled" : LABEL[k].toLowerCase()}.`, k); }
     seen = new Map(list.map((o) => [o.number, stateOf(o)]));
   }
   let toastEnd = 0;
@@ -238,7 +238,7 @@
     if (data) tabs[tab][1]();
   }
   async function load() { const r = await call(me.role === "owner" ? "/api/owner" : "/api/league"); if (r.ok && me) { data = r; draw(); } return r; }
-  async function start() { const r = await call("/api/me"); me = r.me || null; draw(); if (!r.ok) note("login-note", "bad", r.error); if (me) { await load(); if (data && data.leagues) note("send-note", "", "It goes straight to their locker."); if (data && data.leagues) edit(data.leagues.find((l) => !l.on)); } else $("user").focus(); }
+  async function start() { const r = await call("/api/me"); me = r.me || null; draw(); if (!r.ok) note("login-note", "bad", r.error); if (me) { await load(); if (data && dash().instant) note("send-note", "", "It goes straight to their locker."); if (data && data.leagues) edit(data.leagues.find((l) => !l.on)); } else $("user").focus(); }
 
   $("login-form").onsubmit = (e) => { e.preventDefault(); once(async () => { note("login-note", "", "Logging in…"); const r = await call("/api/login", { user: $("user").value, pass: $("pass").value }); if (!r.ok) return note("login-note", "bad", r.error); $("pass").value = ""; note("login-note", "", ""); if (r.go) { location.href = r.go; return; } await start(); }); };
   $("logout").onclick = async () => { await call("/api/logout", {}); location.reload(); };
@@ -255,7 +255,7 @@
   }); };
   $("send").onsubmit = (e) => { e.preventDefault(); once(async () => {
     const r = await call(me.role === "owner" ? "/api/owner/dash/send" : "/api/league/send", { item: picked, id: $("send-id").value, link: $("send-link").value });
-    if (!r.ok) return note("send-note", "bad", r.error); $("send-id").value = $("send-link").value = ""; show.fly(); await load(); note("send-note", "good", me.role === "owner" ? `Sent. ${r.order.itemName} is in the locker of ${r.order.player} when they open the game.` : `Sent. ${r.order.itemName} for ${r.order.player} is pending until the owner accepts it.`);
+    if (!r.ok) return note("send-note", "bad", r.error); $("send-id").value = $("send-link").value = ""; show.fly(); await load(); note("send-note", "good", dash().instant ? `Sent. ${r.order.itemName} is in the locker of ${r.order.player} when they open the game.` : `Sent. ${r.order.itemName} for ${r.order.player} is pending until the owner accepts it.`);
   }); };
   $("rename-open").onclick = () => { const x = dash().items.find((i) => i.id === picked); $("title").hidden = true; $("rename").hidden = false; $("new-name").value = x.name; note("rename-note", "", x.first !== x.name ? `Leave it empty to go back to ${x.first}.` : ""); $("new-name").select(); };
   $("rename-close").onclick = () => { closeRename(); note("rename-note", "", ""); $("rename-open").focus(); };

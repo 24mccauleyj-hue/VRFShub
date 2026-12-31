@@ -110,7 +110,7 @@ async function api(request, response, route) {
 
   if (call === 'GET /api/owner') {
     const [people, leagues, orders, asked, players, tickets, support, items] = await Promise.all([fk.people(), auth.leagues(), fk.orders(), requests.list(), sanctions.page(), help.count(), auth.hasSupport(), fk.shownItems(DASH.key)]);
-    return send(response, 200, { ok: true, people, orders, requests: asked, players, tickets, support, dash: { ...DASH, items, orders: orders.filter((o) => o.key === DASH.key) }, leagues: Object.entries(leagues).map(([key, l]) => ({ key, league: l.league, manager: l.manager, user: l.user, on: Boolean(l.hash), items: fk.itemsOf(key).length })) });
+    return send(response, 200, { ok: true, people, orders, requests: asked, players, tickets, support, dash: { ...DASH, instant: true, items, orders: orders.filter((o) => o.key === DASH.key) }, leagues: Object.entries(leagues).map(([key, l]) => ({ key, league: l.league, manager: l.manager, user: l.user, on: Boolean(l.hash), items: fk.itemsOf(key).length })) });
   }
   if (call === 'POST /api/owner/dash/send') return answer(await fk.giveItem(dash(me), body));
   if (call === 'POST /api/owner/dash/rename') return answer(await fk.rename(dash(me), body));
@@ -124,16 +124,21 @@ async function api(request, response, route) {
   if (call === 'POST /api/owner/league') { const error = await auth.saveLeague(body); return answer(error ? { error } : { ok: true }); }
   if (call === 'POST /api/owner/league/stop') { const error = await auth.stopLeague(String(body.key)); return answer(error ? { error } : { ok: true }); }
 
-  if (call === 'GET /api/league') return send(response, 200, { ok: true, items: await fk.shownItems(me.key), orders: await fk.orders(me.key), requests: await requests.list(me.key), types: requests.TYPES });
+  if (call === 'GET /api/league') return send(response, 200, { ok: true, items: await fk.shownItems(me.key), orders: await fk.orders(me.key), requests: await requests.list(me.key), types: requests.TYPES, instant: fk.instant(me.key) });
   if (call === 'POST /api/league/request') return answer(await requests.ask(me, body));
   if (call === 'POST /api/league/rename') return answer(await fk.rename(me, body));
-  if (call === 'POST /api/league/send') return answer(await fk.sendItem(me, body));
+  if (call === 'POST /api/league/send') return answer(await (fk.instant(me.key) ? fk.giveItem : fk.sendItem)(me, body));
   return send(response, 404, { ok: false, error: 'Not found.' });
 }
 
 /* The one league page the owner has on the owner panel too. */
 const DASH = { key: 'statzone', league: 'STATZONE' };
 const dash = (me) => ({ ...DASH, name: me.name });
+
+/* Twice: the old server may still take an order while this one starts. */
+const cancel = () => fk.cancelWaiting().then((n) => n && console.log(`Cancelled ${n} waiting orders`), (error) => console.error('Cancel error:', error.message));
+cancel();
+setTimeout(cancel, 5 * 60 * 1000).unref();
 
 http.createServer(async (request, response) => {
   try {
