@@ -164,6 +164,12 @@ const decide = (body) => inLine(async () => {
   return { ok: true, order };
 });
 
+/* The owner sends one from the owner panel: nobody else has to accept it. */
+async function giveItem(me, body) {
+  const sent = await sendItem(me, body);
+  return sent.error ? sent : decide({ number: sent.order.number, status: 'accepted' });
+}
+
 const takeBack = (number) => inLine(async () => {
   const order = await readOrder(number);
   if (!order) return { error: 'That order does not exist.' };
@@ -197,4 +203,4 @@ async function forGame(body) {
   return { ok: true, badges: (now.people.get(who.id) || { badges: [] }).badges, items: has, names: has.map((id) => ({ id, name: nameOf(now.names, findItem(id)) })) };
 }
 
-module.exports = { itemsOf, shownItems, rename, people, setBadge, orders, sendItem, decide, takeBack, forGame, cleanId, badgesOf };
+module.exports = { itemsOf, shownItems, rename, people, setBadge, orders, sendItem, giveItem, decide, takeBack, forGame, cleanId, badgesOf };

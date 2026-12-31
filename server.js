@@ -109,9 +109,11 @@ async function api(request, response, route) {
   if (owner ? !me || me.role !== 'owner' : !me || me.role !== 'league') return send(response, me ? 403 : 401, { ok: false, error: 'Log in first.' });
 
   if (call === 'GET /api/owner') {
-    const [people, leagues, orders, asked, players, tickets, support] = await Promise.all([fk.people(), auth.leagues(), fk.orders(), requests.list(), sanctions.page(), help.count(), auth.hasSupport()]);
-    return send(response, 200, { ok: true, people, orders, requests: asked, players, tickets, support, leagues: Object.entries(leagues).map(([key, l]) => ({ key, league: l.league, manager: l.manager, user: l.user, on: Boolean(l.hash), items: fk.itemsOf(key).length })) });
+    const [people, leagues, orders, asked, players, tickets, support, items] = await Promise.all([fk.people(), auth.leagues(), fk.orders(), requests.list(), sanctions.page(), help.count(), auth.hasSupport(), fk.shownItems(DASH.key)]);
+    return send(response, 200, { ok: true, people, orders, requests: asked, players, tickets, support, dash: { ...DASH, items, orders: orders.filter((o) => o.key === DASH.key) }, leagues: Object.entries(leagues).map(([key, l]) => ({ key, league: l.league, manager: l.manager, user: l.user, on: Boolean(l.hash), items: fk.itemsOf(key).length })) });
   }
+  if (call === 'POST /api/owner/dash/send') return answer(await fk.giveItem(dash(me), body));
+  if (call === 'POST /api/owner/dash/rename') return answer(await fk.rename(dash(me), body));
   if (call === 'POST /api/owner/support') { const error = await auth.saveSupport(body); return answer(error ? { error } : { ok: true }); }
   if (call === 'POST /api/owner/headset') return answer(await sanctions.allow(body));
   if (call === 'POST /api/owner/player') return answer(await sanctions.decide(body));
@@ -128,6 +130,10 @@ async function api(request, response, route) {
   if (call === 'POST /api/league/send') return answer(await fk.sendItem(me, body));
   return send(response, 404, { ok: false, error: 'Not found.' });
 }
+
+/* The one league page the owner has on the owner panel too. */
+const DASH = { key: 'statzone', league: 'STATZONE' };
+const dash = (me) => ({ ...DASH, name: me.name });
 
 http.createServer(async (request, response) => {
   try {

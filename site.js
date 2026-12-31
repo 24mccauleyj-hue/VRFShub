@@ -133,28 +133,30 @@
     };
   })();
 
+  /* A league sees its own page. The owner has the STATZONE page as a tab. */
+  const dash = () => (me.role === "owner" ? data.dash : data);
   let railWas = "", seen = null;
   function pick(id) { picked = id; closeRename(); note("rename-note", "", ""); drawLeague(); }
   function closeRename() { $("rename").hidden = true; $("title").hidden = false; }
   function drawLeague() {
-    if (!data.items.some((x) => x.id === picked)) picked = data.items.length ? data.items[0].id : null;
-    const item = data.items.find((x) => x.id === picked); $("no-items").hidden = Boolean(item); $("no-items").textContent = `${me.league} has no items yet. Go to Request an item and send your first design.`; $("stage").hidden = $("rail").hidden = !item;
+    if (!dash().items.some((x) => x.id === picked)) picked = dash().items.length ? dash().items[0].id : null;
+    const item = dash().items.find((x) => x.id === picked); $("no-items").hidden = Boolean(item); $("no-items").textContent = `${dash().league || me.league} has no items yet. Go to Request an item and send your first design.`; $("stage").hidden = $("rail").hidden = !item;
     if (item) {
       $("item-name").textContent = item.name; $("item-text").textContent = item.text || ""; $("spin").setAttribute("aria-label", item.name); show.put(item.id);
-      const now = JSON.stringify([picked, data.items]);
+      const now = JSON.stringify([picked, dash().items]);
       if (now !== railWas) {
         const at = document.activeElement && document.activeElement.dataset.item; railWas = now;
-        $("rail").replaceChildren(...data.items.map((x) => { const b = make("button", "tile"); b.type = "button"; b.dataset.item = x.id; b.setAttribute("aria-pressed", String(x.id === picked)); b.append(picture(`/assets/items/${x.id}.png`, ""), make("span", "", x.name)); b.onclick = () => pick(x.id); return b; }));
+        $("rail").replaceChildren(...dash().items.map((x) => { const b = make("button", "tile"); b.type = "button"; b.dataset.item = x.id; b.setAttribute("aria-pressed", String(x.id === picked)); b.append(picture(`/assets/items/${x.id}.png`, ""), make("span", "", x.name)); b.onclick = () => pick(x.id); return b; }));
         if (at) { const b = $("rail").querySelector(`[data-item="${CSS.escape(at)}"]`); if (b) b.focus({ preventScroll: true }); }
       }
-      setTimeout(() => data && data.items && show.near(data.items.map((x) => x.id)), 1500);
+      setTimeout(() => data && dash() && dash().items && show.near(dash().items.map((x) => x.id)), 1500);
     }
     drawSent();
   }
   const LABEL = { pending: "Pending", accepted: "Accepted", locker: "In their locker", declined: "Declined", taken: "Taken back" };
   const stateOf = (o) => (o.taken ? "taken" : o.status === "accepted" ? (o.got ? "locker" : "accepted") : o.status);
   function drawSent() {
-    const list = data.orders, count = (...k) => list.filter((o) => k.includes(stateOf(o))).length;
+    const list = dash().orders, count = (...k) => list.filter((o) => k.includes(stateOf(o))).length;
     $("tally").textContent = list.length ? `${count("pending")} pending, ${count("accepted", "locker")} accepted` : "";
     $("sent").replaceChildren(...(list.length ? list.map((o) => {
       const k = stateOf(o), li = make("li", "parcel " + k), info = make("div", "parcel-what"), a = reason(o, "Discord message"), way = make("ol", "way"), old = seen && seen.get(o.number);
@@ -224,19 +226,19 @@
   const base64 = (blob) => new Promise((done, fail) => { const f = new FileReader(); f.onload = () => done(f.result.split(",")[1]); f.onerror = fail; f.readAsDataURL(blob); });
 
   /* ---------- Pages ---------- */
-  const OWNER = { orders: ["Orders", drawOrders], requests: ["Requests", drawRequests], badges: ["Badges", drawBadges], players: ["Players", drawPlayers], leagues: ["Leagues", drawLeagues] };
+  const OWNER = { orders: ["Orders", drawOrders], requests: ["Requests", drawRequests], badges: ["Badges", drawBadges], players: ["Players", drawPlayers], leagues: ["Leagues", drawLeagues], league: ["STATZONE", drawLeague] };
   const LEAGUE = { league: ["Items", drawLeague], ask: ["Request an item", drawAsk] };
   function draw() {
     $("login").hidden = $("help-link").hidden = Boolean(me); $("app").hidden = !me; document.title = me ? (me.role === "owner" ? "Owner" : me.league) + " · FIRST KICK" : "FIRST KICK";
     if (!me) { data = null; seen = null; document.body.dataset.league = ""; return; }
     const owner = me.role === "owner", tabs = owner ? OWNER : LEAGUE; if (!Object.hasOwn(tabs, tab)) tab = Object.keys(tabs)[0];
-    const open = (list) => (owner && data ? list.filter((r) => r.status === "pending").length : 0), waiting = data && owner ? { requests: open(data.requests), orders: open(data.orders), players: data.players.asking.length } : {}, crest = owner ? "" : CRESTS[me.key] || ""; document.body.dataset.league = owner ? "" : me.key; $("crest").hidden = !crest; if (crest && !$("crest").src) $("crest").src = crest; $("hello").textContent = owner ? tabs[tab][0] : `Welcome, ${me.name}`;
+    const open = (list) => (owner && data ? list.filter((r) => r.status === "pending").length : 0), waiting = data && owner ? { requests: open(data.requests), orders: open(data.orders), players: data.players.asking.length } : {}, key = owner ? (tab === "league" && data ? data.dash.key : "") : me.key, crest = CRESTS[key] || ""; document.body.dataset.league = key; $("crest").hidden = !crest; if (crest && !$("crest").src) $("crest").src = crest; $("hello").textContent = owner ? tabs[tab][0] : `Welcome, ${me.name}`;
     $("tabs").replaceChildren(...Object.keys(tabs).map((k) => { const b = make("button", "", tabs[k][0] + (waiting[k] ? ` (${waiting[k]})` : "")); b.type = "button"; if (k === tab) b.setAttribute("aria-current", "page"); b.onclick = () => { tab = k; draw(); }; return b; }));
-    for (const k of [...Object.keys(OWNER), ...Object.keys(LEAGUE)]) $(k).hidden = k !== tab;
+    for (const k of new Set([...Object.keys(OWNER), ...Object.keys(LEAGUE)])) $(k).hidden = k !== tab;
     if (data) tabs[tab][1]();
   }
   async function load() { const r = await call(me.role === "owner" ? "/api/owner" : "/api/league"); if (r.ok && me) { data = r; draw(); } return r; }
-  async function start() { const r = await call("/api/me"); me = r.me || null; draw(); if (!r.ok) note("login-note", "bad", r.error); if (me) { await load(); if (data && data.leagues) edit(data.leagues.find((l) => !l.on)); } else $("user").focus(); }
+  async function start() { const r = await call("/api/me"); me = r.me || null; draw(); if (!r.ok) note("login-note", "bad", r.error); if (me) { await load(); if (data && data.leagues) note("send-note", "", "It goes straight to their locker."); if (data && data.leagues) edit(data.leagues.find((l) => !l.on)); } else $("user").focus(); }
 
   $("login-form").onsubmit = (e) => { e.preventDefault(); once(async () => { note("login-note", "", "Logging in…"); const r = await call("/api/login", { user: $("user").value, pass: $("pass").value }); if (!r.ok) return note("login-note", "bad", r.error); $("pass").value = ""; note("login-note", "", ""); if (r.go) { location.href = r.go; return; } await start(); }); };
   $("logout").onclick = async () => { await call("/api/logout", {}); location.reload(); };
@@ -252,12 +254,12 @@
     if (!r.ok) return note("league-note", "bad", r.error); const user = $("l-user").value.trim(); await load(); edit(data.leagues.find((l) => l.user === user)); note("league-note", "good", `Saved. ${name} can log in now.`);
   }); };
   $("send").onsubmit = (e) => { e.preventDefault(); once(async () => {
-    const r = await call("/api/league/send", { item: picked, id: $("send-id").value, link: $("send-link").value });
-    if (!r.ok) return note("send-note", "bad", r.error); $("send-id").value = $("send-link").value = ""; show.fly(); await load(); note("send-note", "good", `Sent. ${r.order.itemName} for ${r.order.player} is pending until the owner accepts it.`);
+    const r = await call(me.role === "owner" ? "/api/owner/dash/send" : "/api/league/send", { item: picked, id: $("send-id").value, link: $("send-link").value });
+    if (!r.ok) return note("send-note", "bad", r.error); $("send-id").value = $("send-link").value = ""; show.fly(); await load(); note("send-note", "good", me.role === "owner" ? `Sent. ${r.order.itemName} is in the locker of ${r.order.player} when they open the game.` : `Sent. ${r.order.itemName} for ${r.order.player} is pending until the owner accepts it.`);
   }); };
-  $("rename-open").onclick = () => { const x = data.items.find((i) => i.id === picked); $("title").hidden = true; $("rename").hidden = false; $("new-name").value = x.name; note("rename-note", "", x.first !== x.name ? `Leave it empty to go back to ${x.first}.` : ""); $("new-name").select(); };
+  $("rename-open").onclick = () => { const x = dash().items.find((i) => i.id === picked); $("title").hidden = true; $("rename").hidden = false; $("new-name").value = x.name; note("rename-note", "", x.first !== x.name ? `Leave it empty to go back to ${x.first}.` : ""); $("new-name").select(); };
   $("rename-close").onclick = () => { closeRename(); note("rename-note", "", ""); $("rename-open").focus(); };
-  $("rename").onsubmit = (e) => { e.preventDefault(); once(async () => { const r = await call("/api/league/rename", { item: picked, name: $("new-name").value }); if (!r.ok) return note("rename-note", "bad", r.error); closeRename(); await load(); note("rename-note", "good", `It is called ${r.name} now, in the game too.`); $("rename-open").focus(); }); };
+  $("rename").onsubmit = (e) => { e.preventDefault(); once(async () => { const r = await call(me.role === "owner" ? "/api/owner/dash/rename" : "/api/league/rename", { item: picked, name: $("new-name").value }); if (!r.ok) return note("rename-note", "bad", r.error); closeRename(); await load(); note("rename-note", "good", `It is called ${r.name} now, in the game too.`); $("rename-open").focus(); }); };
   $("ask-file").onchange = async () => {
     const f = $("ask-file").files[0]; design = null; preview(null); note("ask-note", "", ""); if (!f) return;
     try { const small = await shrink(f); if ($("ask-file").files[0] !== f) return; design = small; preview(small); } catch (_) { $("ask-file").value = ""; note("ask-note", "bad", "That file can't be opened as a picture. Use PNG, JPG or WebP."); }
@@ -267,6 +269,6 @@
     note("ask-note", "", "Sending…"); const r = await call("/api/league/request", { name: $("ask-name").value, type: $("ask-type").value, text: $("ask-text").value, picture: await base64(design) });
     if (!r.ok) return note("ask-note", "bad", r.error); $("ask-form").reset(); design = null; preview(null); await load(); note("ask-note", "good", `${r.request.name} is sent. It stays pending until the owner answers.`);
   }); };
-  setInterval(() => { if (me && data && !busy && !document.hidden && (me.role === "league" || tab === "orders" && ![...$("to-answer").querySelectorAll("input")].some((i) => i.value || i === document.activeElement))) load(); }, 10000);
+  setInterval(() => { if (me && data && !busy && !document.hidden && (me.role === "league" || tab === "league" || tab === "orders" && ![...$("to-answer").querySelectorAll("input")].some((i) => i.value || i === document.activeElement))) load(); }, 10000);
   start();
 })();
