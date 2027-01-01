@@ -112,12 +112,19 @@ async function api(request, response, route) {
     response.writeHead(200, { ...SAFE, 'Content-Type': p.type, 'Cache-Control': 'private, max-age=86400' });
     return response.end(p.bytes);
   }
+  if (route.startsWith('/api/dash/')) {
+    if (!me || !hasDash(me)) return send(response, me ? 403 : 401, { ok: false, error: 'Log in first.' });
+    const as = { ...DASH, name: me.name };
+    if (call === 'POST /api/dash/send') return answer(await fk.giveItem(as, body));
+    if (call === 'POST /api/dash/rename') return answer(await fk.rename(as, body));
+    return send(response, 404, { ok: false, error: 'Not found.' });
+  }
   const owner = route.startsWith('/api/owner');
   if (owner ? !me || me.role !== 'owner' : !me || me.role !== 'league') return send(response, me ? 403 : 401, { ok: false, error: 'Log in first.' });
 
   if (call === 'GET /api/owner') {
     const [people, leagues, orders, asked, players, tickets, support] = await Promise.all([fk.people(), auth.leagues(), fk.orders(), requests.list(), sanctions.page(), help.count(), auth.hasSupport()]);
-    return send(response, 200, { ok: true, people, orders, requests: asked, players, tickets, support, leagues: Object.entries(leagues).map(([key, l]) => ({ key, league: l.league, manager: l.manager, user: l.user, on: Boolean(l.hash), items: fk.itemsOf(key).length })) });
+    return send(response, 200, { ok: true, people, orders, requests: asked, players, tickets, support, dash: await dashOf(me), leagues: Object.entries(leagues).map(([key, l]) => ({ key, league: l.league, manager: l.manager, user: l.user, on: Boolean(l.hash), items: fk.itemsOf(key).length })) });
   }
   if (call === 'POST /api/owner/support') { const error = await auth.saveSupport(body); return answer(error ? { error } : { ok: true }); }
   if (call === 'POST /api/owner/headset') return answer(await sanctions.allow(body));
@@ -131,12 +138,21 @@ async function api(request, response, route) {
   if (call === 'POST /api/owner/league') { const error = await auth.saveLeague(body); return answer(error ? { error } : { ok: true }); }
   if (call === 'POST /api/owner/league/stop') { const error = await auth.stopLeague(String(body.key)); return answer(error ? { error } : { ok: true }); }
 
-  if (call === 'GET /api/league') return send(response, 200, { ok: true, items: await fk.shownItems(me.key), orders: await fk.orders(me.key), requests: await requests.list(me.key), types: requests.TYPES, inGame: fk.inGame(me.key), instant: fk.instant(me.key) });
+  if (call === 'GET /api/league') return send(response, 200, { ok: true, items: await fk.shownItems(me.key), orders: await fk.orders(me.key), requests: await requests.list(me.key), types: requests.TYPES, inGame: fk.inGame(me.key), instant: fk.instant(me.key), dash: await dashOf(me) });
   if (call === 'POST /api/league/request') return answer(await requests.ask(me, body));
   if (call === 'POST /api/league/rename') return answer(await fk.rename(me, body));
   if (call === 'POST /api/league/send' && fk.inGame(me.key)) return answer({ error: 'These items are only given out in the game.' });
   if (call === 'POST /api/league/send') return answer(await (fk.instant(me.key) ? fk.giveItem : fk.sendItem)(me, body));
   return send(response, 404, { ok: false, error: 'Not found.' });
+}
+
+/* The FKL page is also a tab for the owner and for Luke. What they send goes out at once. */
+const DASH = { key: 'fkl', league: 'FKL' };
+const hasDash = (me) => me.role === 'owner' || (me.role === 'league' && me.key === 'luke');
+async function dashOf(me) {
+  if (!hasDash(me)) return undefined;
+  const [items, orders] = await Promise.all([fk.shownItems(DASH.key), fk.orders(DASH.key)]);
+  return { ...DASH, instant: true, items, orders };
 }
 
 /* Twice: the old server may still take an order while this one starts. */

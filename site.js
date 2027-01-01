@@ -1,8 +1,8 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const BADGES = { verified: "Verified", owner: "Owner", coowner: "Co-owner", bod: "BOD", developer: "Developer", silvercc: "Silver CC", goldcc: "Gold CC", platinumcc: "Platinum CC", uvl: "UVL", fvl: "FVL", vxl: "VXL", ch: "CH", statzone: "ZONE" };
-  const VIEWS = { silvercc: "5K", goldcc: "10K", platinumcc: "15K" }, BACKS = { ...VIEWS, uvl: "POC", fvl: "POC", vxl: "POC", ch: "POC", statzone: "POC" }; // badges for TikTok views: the number is on the back
+  const BADGES = { verified: "Verified", owner: "Owner", coowner: "Co-owner", bod: "BOD", developer: "Developer", silvercc: "Silver CC", goldcc: "Gold CC", platinumcc: "Platinum CC", uvl: "UVL", fvl: "FVL", vxl: "VXL", ch: "CH", statzone: "ZONE", fkl: "FKL" };
+  const VIEWS = { silvercc: "5K", goldcc: "10K", platinumcc: "15K" }, BACKS = { ...VIEWS, uvl: "POC", fvl: "POC", vxl: "POC", ch: "POC", statzone: "POC", fkl: "POC" }; // badges for TikTok views: the number is on the back
   let me = null, data = null, tab = "", picked = null, editing = null, busy = false;
 
   function make(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -98,7 +98,7 @@
   }
 
   /* ---------- A league's own page ---------- */
-  const CRESTS = { fvl: "/assets/leagues/fvl-badge.webp", uvl: "/assets/leagues/uvl-badge.webp", ksl: "/assets/leagues/ksl-badge.webp", vxl: "/assets/leagues/vxl-badge.webp", ch: "/assets/leagues/ch-badge.webp", vrhl: "/assets/leagues/vrhl-badge.webp", statzone: "/assets/leagues/statzone-badge.webp" };
+  const CRESTS = { fvl: "/assets/leagues/fvl-badge.webp", uvl: "/assets/leagues/uvl-badge.webp", ksl: "/assets/leagues/ksl-badge.webp", vxl: "/assets/leagues/vxl-badge.webp", ch: "/assets/leagues/ch-badge.webp", vrhl: "/assets/leagues/vrhl-badge.webp", statzone: "/assets/leagues/statzone-badge.webp", fkl: "/assets/leagues/fkl-badge.webp" };
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   /* The item on the stage: 24 pictures of a full turn on one sheet. Drag it and it keeps rolling for a moment. */
   const show = (() => {
@@ -133,8 +133,10 @@
     };
   })();
 
-  /* A league sees its own page. The owner has none. */
-  const dash = () => (me.role === "owner" ? { items: [], orders: [] } : data);
+  /* A league sees its own page. The owner and Luke have the FKL page as a tab too: the same page with other items. */
+  const extra = () => tab === "fkl";
+  const dash = () => (extra() && data.dash ? data.dash : me.role === "owner" ? { items: [], orders: [] } : data);
+  const hint = () => note("send-note", "", dash().instant ? "It goes straight to their locker." : "The owner accepts it first. Then it goes to their locker.");
   let railWas = "", seen = null;
   function pick(id) { picked = id; closeRename(); note("rename-note", "", ""); drawLeague(); }
   function closeRename() { $("rename").hidden = true; $("title").hidden = false; }
@@ -229,18 +231,18 @@
 
   /* ---------- Pages ---------- */
   const OWNER = { orders: ["Orders", drawOrders], requests: ["Requests", drawRequests], badges: ["Badges", drawBadges], players: ["Players", drawPlayers], leagues: ["Leagues", drawLeagues] };
-  const LEAGUE = { league: ["Items", drawLeague], ask: ["Request an item", drawAsk] };
+  const LEAGUE = { league: ["Items", drawLeague], ask: ["Request an item", drawAsk] }, FKL = { fkl: ["FKL", drawLeague] };
   function draw() {
     $("login").hidden = $("help-link").hidden = Boolean(me); $("app").hidden = !me; document.title = me ? (me.role === "owner" ? "Owner" : me.league) + " · FIRST KICK" : "FIRST KICK";
     if (!me) { data = null; seen = null; document.body.dataset.league = ""; return; }
-    const owner = me.role === "owner", tabs = owner ? OWNER : LEAGUE; if (!Object.hasOwn(tabs, tab)) tab = Object.keys(tabs)[0];
-    const open = (list) => (owner && data ? list.filter((r) => r.status === "pending").length : 0), waiting = data && owner ? { requests: open(data.requests), orders: open(data.orders), players: data.players.asking.length } : {}, key = owner ? "" : me.key, crest = CRESTS[key] || ""; document.body.dataset.league = key; $("crest").hidden = !crest; if (crest && !$("crest").src) $("crest").src = crest; $("hello").textContent = owner ? tabs[tab][0] : `Welcome, ${me.name}`;
-    $("tabs").replaceChildren(...Object.keys(tabs).map((k) => { const b = make("button", "", tabs[k][0] + (waiting[k] ? ` (${waiting[k]})` : "")); b.type = "button"; if (k === tab) b.setAttribute("aria-current", "page"); b.onclick = () => { tab = k; draw(); }; return b; }));
-    for (const k of new Set([...Object.keys(OWNER), ...Object.keys(LEAGUE)])) $(k).hidden = k !== tab;
+    const owner = me.role === "owner", tabs = owner ? { ...OWNER, ...FKL } : data && data.dash ? { league: LEAGUE.league, ...FKL, ask: LEAGUE.ask } : LEAGUE; if (!Object.hasOwn(tabs, tab)) tab = Object.keys(tabs)[0];
+    const open = (list) => (owner && data ? list.filter((r) => r.status === "pending").length : 0), waiting = data && owner ? { requests: open(data.requests), orders: open(data.orders), players: data.players.asking.length } : {}, key = extra() ? "fkl" : owner ? "" : me.key, crest = CRESTS[key] || ""; document.body.dataset.league = key; $("crest").hidden = !crest; if (crest && $("crest").getAttribute("src") !== crest) $("crest").src = crest; $("hello").textContent = owner || extra() ? tabs[tab][0] : `Welcome, ${me.name}`;
+    $("tabs").replaceChildren(...Object.keys(tabs).map((k) => { const b = make("button", "", tabs[k][0] + (waiting[k] ? ` (${waiting[k]})` : "")); b.type = "button"; if (k === "fkl") b.prepend(picture(CRESTS.fkl, "")); if (k === tab) b.setAttribute("aria-current", "page"); b.onclick = () => { if (k === tab) return; tab = k; seen = null; draw(); closeRename(); note("rename-note", "", ""); if (data) hint(); }; return b; }));
+    for (const k of new Set([...Object.keys(OWNER), ...Object.keys(LEAGUE)])) $(k).hidden = k !== (extra() ? "league" : tab);
     if (data) tabs[tab][1]();
   }
   async function load() { const r = await call(me.role === "owner" ? "/api/owner" : "/api/league"); if (r.ok && me) { data = r; draw(); } return r; }
-  async function start() { const r = await call("/api/me"); me = r.me || null; draw(); if (!r.ok) note("login-note", "bad", r.error); if (me) { await load(); if (data && dash().instant) note("send-note", "", "It goes straight to their locker."); if (data && data.leagues) edit(data.leagues.find((l) => !l.on)); } else $("user").focus(); }
+  async function start() { const r = await call("/api/me"); me = r.me || null; draw(); if (!r.ok) note("login-note", "bad", r.error); if (me) { await load(); if (data) hint(); if (data && data.leagues) edit(data.leagues.find((l) => !l.on)); } else $("user").focus(); }
 
   $("login-form").onsubmit = (e) => { e.preventDefault(); once(async () => { note("login-note", "", "Logging in…"); const r = await call("/api/login", { user: $("user").value, pass: $("pass").value }); if (!r.ok) return note("login-note", "bad", r.error); $("pass").value = ""; note("login-note", "", ""); if (r.go) { location.href = r.go; return; } await start(); }); };
   $("logout").onclick = async () => { await call("/api/logout", {}); location.reload(); };
@@ -264,12 +266,12 @@
     if (!r.ok) return note("league-note", "bad", r.error); const user = $("l-user").value.trim(); await load(); edit(data.leagues.find((l) => l.user === user)); note("league-note", "good", `Saved. ${name} can log in now.`);
   }); };
   $("send").onsubmit = (e) => { e.preventDefault(); once(async () => {
-    const r = await call("/api/league/send", { item: picked, id: $("send-id").value, link: $("send-link").value });
+    const r = await call(extra() ? "/api/dash/send" : "/api/league/send", { item: picked, id: $("send-id").value, link: $("send-link").value });
     if (!r.ok) return note("send-note", "bad", r.error); $("send-id").value = $("send-link").value = ""; show.fly(); await load(); note("send-note", "good", dash().instant ? `Sent. ${r.order.itemName} is in the locker of ${r.order.player} when they open the game.` : `Sent. ${r.order.itemName} for ${r.order.player} is pending until the owner accepts it.`);
   }); };
   $("rename-open").onclick = () => { const x = dash().items.find((i) => i.id === picked); $("title").hidden = true; $("rename").hidden = false; $("new-name").value = x.name; note("rename-note", "", x.first !== x.name ? `Leave it empty to go back to ${x.first}.` : ""); $("new-name").select(); };
   $("rename-close").onclick = () => { closeRename(); note("rename-note", "", ""); $("rename-open").focus(); };
-  $("rename").onsubmit = (e) => { e.preventDefault(); once(async () => { const r = await call("/api/league/rename", { item: picked, name: $("new-name").value }); if (!r.ok) return note("rename-note", "bad", r.error); closeRename(); await load(); note("rename-note", "good", `It is called ${r.name} now, in the game too.`); $("rename-open").focus(); }); };
+  $("rename").onsubmit = (e) => { e.preventDefault(); once(async () => { const r = await call(extra() ? "/api/dash/rename" : "/api/league/rename", { item: picked, name: $("new-name").value }); if (!r.ok) return note("rename-note", "bad", r.error); closeRename(); await load(); note("rename-note", "good", `It is called ${r.name} now, in the game too.`); $("rename-open").focus(); }); };
   $("ask-file").onchange = async () => {
     const f = $("ask-file").files[0]; design = null; preview(null); note("ask-note", "", ""); if (!f) return;
     try { const small = await shrink(f); if ($("ask-file").files[0] !== f) return; design = small; preview(small); } catch (_) { $("ask-file").value = ""; note("ask-note", "bad", "That file can't be opened as a picture. Use PNG, JPG or WebP."); }
@@ -279,6 +281,6 @@
     note("ask-note", "", "Sending…"); const r = await call("/api/league/request", { name: $("ask-name").value, type: $("ask-type").value, text: $("ask-text").value, picture: await base64(design) });
     if (!r.ok) return note("ask-note", "bad", r.error); $("ask-form").reset(); design = null; preview(null); await load(); note("ask-note", "good", `${r.request.name} is sent. It stays pending until the owner answers.`);
   }); };
-  setInterval(() => { if (me && data && !busy && !document.hidden && (me.role === "league" || tab === "league" || tab === "orders" && ![...$("to-answer").querySelectorAll("input")].some((i) => i.value || i === document.activeElement))) load(); }, 10000);
+  setInterval(() => { if (me && data && !busy && !document.hidden && (me.role === "league" || extra() || tab === "orders" && ![...$("to-answer").querySelectorAll("input")].some((i) => i.value || i === document.activeElement))) load(); }, 10000);
   start();
 })();

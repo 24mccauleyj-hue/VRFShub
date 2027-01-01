@@ -79,4 +79,13 @@ module.exports = {
     { id: 'mask_snood_vrhl', name: 'VRHL neck gaiter', text: 'Purple into red, the badge in front and a palm on each side.' },
     { id: 'hat_hood_vrhl', name: 'VRHL hood', text: 'A loose hood round your head, zip under the chin. Goes over the neck gaiter.' },
   ],
+  fkl: [
+    { id: 'boot_fkl', name: 'FKL gold boots', text: 'Gold lightning on black, a gold collar and a gold sole.' },
+    { id: 'gloves_fkl', name: 'FKL gloves', text: 'Gold fingertips and arrows, a gold cuff.' },
+    { id: 'hat_fkl', name: 'FKL bucket hat', text: 'Lightning round the crown, a gold brim.' },
+    { id: 'mask_eye_fkl', name: 'FKL eye mask', text: 'Gold lightning round the eyes, the badge on the forehead.' },
+    { id: 'mask_gas_fkl', name: 'FKL gas mask', text: 'Two black filters with a gold window.' },
+    { id: 'mask_snood_fkl', name: 'FKL snood', text: 'Thick black folds with gold lines, up over the nose.' },
+    { id: 'ball_fkl', name: 'FKL ball', text: 'Gold star panels, the badge on the black ones.' },
+  ],
 };
