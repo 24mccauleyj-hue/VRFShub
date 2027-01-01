@@ -26,6 +26,11 @@ const KEEP_MS = 30 * 1000;
 const BUNDLES = { luke: { holder: 'G-872-405', each: 2, inGame: true } };
 const inGame = (league) => Boolean(Object.hasOwn(BUNDLES, league) && BUNDLES[league].inGame);
 
+/* A closed league that one player keeps: nobody else has its badge or items any more, whatever was sent before. */
+const KEEPS = { statzone: 'T-072-954' };
+const gone = (id, league) => closed.has(league) && KEEPS[league] !== id;
+const leagueOf = (item) => Object.keys(itemList).find((key) => itemList[key].some((x) => x.id === item));
+
 const itemsOf = (league) => (Object.hasOwn(itemList, league) ? itemList[league] : []);
 const findItem = (id) => Object.values(itemList).flat().find((x) => x.id === id);
 
@@ -65,11 +70,12 @@ async function load(fresh) {
       const isLong = LONG_ID.test(b[i]);
       const id = isLong ? shortId(b[i]) : b[i];
       const was = people.get(id) || { name: '', badges: [], old: [] };
-      people.set(id, { name: String(name || was.name), badges: BADGES.filter((x) => badges.includes(x) || was.badges.includes(x)), old: isLong ? [...was.old, b[i]] : was.old });
+      people.set(id, { name: String(name || was.name), badges: BADGES.filter((x) => !gone(id, x) && (badges.includes(x) || was.badges.includes(x))), old: isLong ? [...was.old, b[i]] : was.old });
     } catch { /* skip a broken record */ }
   }
   for (let i = 0; i < g.length; i += 2) {
     const [id, item] = g[i].split('|');
+    if (gone(id, leagueOf(item))) continue;
     if (!items.has(id)) items.set(id, new Map());
     items.get(id).set(item, g[i + 1]);
   }
@@ -80,12 +86,13 @@ async function load(fresh) {
 function forget() { turn += 1; kept = null; }
 
 async function badgesOf(id) { return ((await load()).people.get(id) || { badges: [] }).badges; }
-async function people() { return [...(await load(true)).people].map(([id, p]) => ({ id, name: p.name, badges: p.badges })); }
+async function people() { return [...(await load(true)).people].filter(([, p]) => p.badges.length).map(([id, p]) => ({ id, name: p.name, badges: p.badges })); }
 
 async function setBadge(body) {
   const who = cleanId(body.id);
   if (!who) return { error: "That isn't a player ID. It looks like B-972-152." };
   if (!BADGES.includes(body.badge) || typeof body.on !== 'boolean') return { error: 'Pick a badge.' };
+  if (body.on && gone(who.id, body.badge)) return { error: `Only ${KEEPS[body.badge]} can have that badge.` };
   const now = (await load(true)).people.get(who.id) || { name: '', badges: [], old: [] };
   const badges = BADGES.filter((b) => (b === body.badge ? body.on : now.badges.includes(b)));
   const name = typeof body.name === 'string' && body.name.trim() ? body.name.trim().slice(0, 24) : now.name;
@@ -134,6 +141,7 @@ function inLine(work) { const now = line.then(work); line = now.catch(() => {});
 
 /* A league asks. Nothing reaches the player before the owner accepts it. */
 async function sendItem(me, body) {
+  if (closed.has(me.key)) return { error: 'That league was removed.' };
   const item = itemsOf(me.key).find((x) => x.id === body.item);
   if (!item) return { error: 'Pick an item first.' };
   const who = cleanId(body.id);
@@ -159,6 +167,7 @@ const decide = (body) => inLine(async () => {
   const order = await readOrder(body.number);
   if (!order) return { error: 'That order does not exist.' };
   if (order.status !== 'pending') return { error: 'You already answered this one.' };
+  if (body.status === 'accepted' && closed.has(order.key)) return { error: 'That league was removed.' };
   const field = `${order.player}|${order.item}`;
   if (body.status === 'accepted') {
     if (!findItem(order.item)) return { error: 'That item is not in the game any more.' };

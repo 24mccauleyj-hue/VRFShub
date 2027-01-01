@@ -64,7 +64,7 @@
   }
   function drawBadges() {
     const now = person(), ready = isId($("badge-id").value);
-    $("picks").replaceChildren(...Object.keys(BADGES).map((k) => {
+    $("picks").replaceChildren(...Object.keys(BADGES).filter((k) => k !== "statzone" || now && now.badges.includes(k) || $("badge-id").value.toUpperCase().replace(/[^A-Z0-9]/g, "") === "T072954").map((k) => {
       const b = make("button", "pick"), on = Boolean(now && now.badges.includes(k)); b.type = "button"; b.disabled = !ready; b.setAttribute("aria-pressed", String(on));
       b.append(badge(k, ""), make("span", "", BADGES[k])); if (VIEWS[k]) b.append(make("small", "", `${VIEWS[k]} TikTok views`)); else if (BACKS[k]) b.append(make("small", "", `${BACKS[k]} from behind`));
       b.onclick = () => once(async () => {
@@ -133,8 +133,8 @@
     };
   })();
 
-  /* A league sees its own page. The owner has the STATZONE page as a tab. */
-  const dash = () => (me.role === "owner" ? data.dash : data);
+  /* A league sees its own page. The owner has none. */
+  const dash = () => (me.role === "owner" ? { items: [], orders: [] } : data);
   let railWas = "", seen = null;
   function pick(id) { picked = id; closeRename(); note("rename-note", "", ""); drawLeague(); }
   function closeRename() { $("rename").hidden = true; $("title").hidden = false; }
@@ -228,13 +228,13 @@
   const base64 = (blob) => new Promise((done, fail) => { const f = new FileReader(); f.onload = () => done(f.result.split(",")[1]); f.onerror = fail; f.readAsDataURL(blob); });
 
   /* ---------- Pages ---------- */
-  const OWNER = { orders: ["Orders", drawOrders], requests: ["Requests", drawRequests], badges: ["Badges", drawBadges], players: ["Players", drawPlayers], leagues: ["Leagues", drawLeagues], league: ["STATZONE", drawLeague] };
+  const OWNER = { orders: ["Orders", drawOrders], requests: ["Requests", drawRequests], badges: ["Badges", drawBadges], players: ["Players", drawPlayers], leagues: ["Leagues", drawLeagues] };
   const LEAGUE = { league: ["Items", drawLeague], ask: ["Request an item", drawAsk] };
   function draw() {
     $("login").hidden = $("help-link").hidden = Boolean(me); $("app").hidden = !me; document.title = me ? (me.role === "owner" ? "Owner" : me.league) + " · FIRST KICK" : "FIRST KICK";
     if (!me) { data = null; seen = null; document.body.dataset.league = ""; return; }
     const owner = me.role === "owner", tabs = owner ? OWNER : LEAGUE; if (!Object.hasOwn(tabs, tab)) tab = Object.keys(tabs)[0];
-    const open = (list) => (owner && data ? list.filter((r) => r.status === "pending").length : 0), waiting = data && owner ? { requests: open(data.requests), orders: open(data.orders), players: data.players.asking.length } : {}, key = owner ? (tab === "league" && data ? data.dash.key : "") : me.key, crest = CRESTS[key] || ""; document.body.dataset.league = key; $("crest").hidden = !crest; if (crest && !$("crest").src) $("crest").src = crest; $("hello").textContent = owner ? tabs[tab][0] : `Welcome, ${me.name}`;
+    const open = (list) => (owner && data ? list.filter((r) => r.status === "pending").length : 0), waiting = data && owner ? { requests: open(data.requests), orders: open(data.orders), players: data.players.asking.length } : {}, key = owner ? "" : me.key, crest = CRESTS[key] || ""; document.body.dataset.league = key; $("crest").hidden = !crest; if (crest && !$("crest").src) $("crest").src = crest; $("hello").textContent = owner ? tabs[tab][0] : `Welcome, ${me.name}`;
     $("tabs").replaceChildren(...Object.keys(tabs).map((k) => { const b = make("button", "", tabs[k][0] + (waiting[k] ? ` (${waiting[k]})` : "")); b.type = "button"; if (k === tab) b.setAttribute("aria-current", "page"); b.onclick = () => { tab = k; draw(); }; return b; }));
     for (const k of new Set([...Object.keys(OWNER), ...Object.keys(LEAGUE)])) $(k).hidden = k !== tab;
     if (data) tabs[tab][1]();
@@ -264,12 +264,12 @@
     if (!r.ok) return note("league-note", "bad", r.error); const user = $("l-user").value.trim(); await load(); edit(data.leagues.find((l) => l.user === user)); note("league-note", "good", `Saved. ${name} can log in now.`);
   }); };
   $("send").onsubmit = (e) => { e.preventDefault(); once(async () => {
-    const r = await call(me.role === "owner" ? "/api/owner/dash/send" : "/api/league/send", { item: picked, id: $("send-id").value, link: $("send-link").value });
+    const r = await call("/api/league/send", { item: picked, id: $("send-id").value, link: $("send-link").value });
     if (!r.ok) return note("send-note", "bad", r.error); $("send-id").value = $("send-link").value = ""; show.fly(); await load(); note("send-note", "good", dash().instant ? `Sent. ${r.order.itemName} is in the locker of ${r.order.player} when they open the game.` : `Sent. ${r.order.itemName} for ${r.order.player} is pending until the owner accepts it.`);
   }); };
   $("rename-open").onclick = () => { const x = dash().items.find((i) => i.id === picked); $("title").hidden = true; $("rename").hidden = false; $("new-name").value = x.name; note("rename-note", "", x.first !== x.name ? `Leave it empty to go back to ${x.first}.` : ""); $("new-name").select(); };
   $("rename-close").onclick = () => { closeRename(); note("rename-note", "", ""); $("rename-open").focus(); };
-  $("rename").onsubmit = (e) => { e.preventDefault(); once(async () => { const r = await call(me.role === "owner" ? "/api/owner/dash/rename" : "/api/league/rename", { item: picked, name: $("new-name").value }); if (!r.ok) return note("rename-note", "bad", r.error); closeRename(); await load(); note("rename-note", "good", `It is called ${r.name} now, in the game too.`); $("rename-open").focus(); }); };
+  $("rename").onsubmit = (e) => { e.preventDefault(); once(async () => { const r = await call("/api/league/rename", { item: picked, name: $("new-name").value }); if (!r.ok) return note("rename-note", "bad", r.error); closeRename(); await load(); note("rename-note", "good", `It is called ${r.name} now, in the game too.`); $("rename-open").focus(); }); };
   $("ask-file").onchange = async () => {
     const f = $("ask-file").files[0]; design = null; preview(null); note("ask-note", "", ""); if (!f) return;
     try { const small = await shrink(f); if ($("ask-file").files[0] !== f) return; design = small; preview(small); } catch (_) { $("ask-file").value = ""; note("ask-note", "bad", "That file can't be opened as a picture. Use PNG, JPG or WebP."); }

@@ -29,7 +29,7 @@ const hashOf = async (pass, salt) => (await scrypt(pass, salt, 32)).toString('he
 
 async function leagues() {
   const raw = await redis.command('HGETALL', LEAGUES);
-  const all = { ...FIRST };
+  const all = Object.fromEntries(Object.entries(FIRST).filter(([key]) => !closed.has(key)));
   for (let i = 0; i < raw.length; i += 2) {
     if (closed.has(raw[i])) continue;
     try { all[raw[i]] = JSON.parse(raw[i + 1]); } catch { /* skip a broken record */ }
