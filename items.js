@@ -72,5 +72,6 @@ module.exports = {
     { id: 'kit_luke', name: 'LUKE galaxy kit', text: 'Shirt and shorts from deep space.' },
     { id: 'socks_luke', name: 'LUKE galaxy socks', text: 'LUKE down both sides.' },
     { id: 'ball_luke', name: 'LUKE ball', text: 'LUKE on every star panel, light in the seams.' },
+    { id: 'ball_hannibal', name: 'HANNIBAL', text: 'A cat. He is a ball now, and he looks fine with it.' },
   ],
 };

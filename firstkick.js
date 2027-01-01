@@ -22,8 +22,9 @@ const NAME = /^[A-Za-z0-9 .,!&'+#-]{2,22}$/; // letters the game can write
 const KEEP_MS = 30 * 1000;
 
 /* Bundles that belong to one player. The holder owns all of it without being sent anything, and every item can go to this many others, ever.
-   What the owner takes back can be given again. */
-const BUNDLES = { luke: { holder: 'G-872-405', each: 2 } };
+   What the owner takes back can be given again. inGame: only given from the menu in the game, so the league page does not show or send it. */
+const BUNDLES = { luke: { holder: 'G-872-405', each: 2, inGame: true } };
+const inGame = (league) => Boolean(Object.hasOwn(BUNDLES, league) && BUNDLES[league].inGame);
 
 const itemsOf = (league) => (Object.hasOwn(itemList, league) ? itemList[league] : []);
 const findItem = (id) => Object.values(itemList).flat().find((x) => x.id === id);
@@ -98,7 +99,7 @@ async function setBadge(body) {
 /* A league may give its items its own names. Without one, the name in items.js counts. */
 async function names() { return new Map((await load()).names); }
 const nameOf = (all, item) => all.get(item.id) || item.name;
-async function shownItems(league) { const all = await names(); return itemsOf(league).map((x) => ({ ...x, name: nameOf(all, x), first: x.name })); }
+async function shownItems(league) { if (inGame(league)) return []; const all = await names(); return itemsOf(league).map((x) => ({ ...x, name: nameOf(all, x), first: x.name })); }
 async function rename(me, body) {
   const item = itemsOf(me.key).find((x) => x.id === body.item);
   if (!item) return { error: 'Pick an item first.' };
@@ -246,4 +247,4 @@ async function forGame(body) {
   return { ok: true, badges: (now.people.get(who.id) || { badges: [] }).badges, items: has, names: has.map((id) => ({ id, name: nameOf(now.names, findItem(id)) })) };
 }
 
-module.exports = { itemsOf, shownItems, rename, people, setBadge, orders, sendItem, giveItem, bundle, instant, cancelWaiting, decide, takeBack, forGame, cleanId, badgesOf };
+module.exports = { itemsOf, shownItems, rename, people, setBadge, orders, sendItem, giveItem, bundle, inGame, instant, cancelWaiting, decide, takeBack, forGame, cleanId, badgesOf };

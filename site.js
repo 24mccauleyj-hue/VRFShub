@@ -140,7 +140,7 @@
   function closeRename() { $("rename").hidden = true; $("title").hidden = false; }
   function drawLeague() {
     if (!dash().items.some((x) => x.id === picked)) picked = dash().items.length ? dash().items[0].id : null;
-    const item = dash().items.find((x) => x.id === picked); $("no-items").hidden = Boolean(item); $("no-items").textContent = `${dash().league || me.league} has no items yet. Go to Request an item and send your first design.`; $("stage").hidden = $("rail").hidden = !item;
+    const item = dash().items.find((x) => x.id === picked); $("no-items").hidden = Boolean(item); $("no-items").textContent = dash().inGame ? `${dash().league || me.league} items are only given out in the game, on the LUKE GIFTS page of the menu.` : `${dash().league || me.league} has no items yet. Go to Request an item and send your first design.`; $("stage").hidden = $("rail").hidden = !item;
     if (item) {
       $("item-name").textContent = item.name; $("item-text").textContent = item.text || ""; $("spin").setAttribute("aria-label", item.name); show.put(item.id);
       const now = JSON.stringify([picked, dash().items]);

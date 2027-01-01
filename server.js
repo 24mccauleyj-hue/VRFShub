@@ -133,9 +133,10 @@ async function api(request, response, route) {
   if (call === 'POST /api/owner/league') { const error = await auth.saveLeague(body); return answer(error ? { error } : { ok: true }); }
   if (call === 'POST /api/owner/league/stop') { const error = await auth.stopLeague(String(body.key)); return answer(error ? { error } : { ok: true }); }
 
-  if (call === 'GET /api/league') return send(response, 200, { ok: true, items: await fk.shownItems(me.key), orders: await fk.orders(me.key), requests: await requests.list(me.key), types: requests.TYPES, instant: fk.instant(me.key) });
+  if (call === 'GET /api/league') return send(response, 200, { ok: true, items: await fk.shownItems(me.key), orders: await fk.orders(me.key), requests: await requests.list(me.key), types: requests.TYPES, inGame: fk.inGame(me.key), instant: fk.instant(me.key) });
   if (call === 'POST /api/league/request') return answer(await requests.ask(me, body));
   if (call === 'POST /api/league/rename') return answer(await fk.rename(me, body));
+  if (call === 'POST /api/league/send' && fk.inGame(me.key)) return answer({ error: 'These items are only given out in the game.' });
   if (call === 'POST /api/league/send') return answer(await (fk.instant(me.key) ? fk.giveItem : fk.sendItem)(me, body));
   return send(response, 404, { ok: false, error: 'Not found.' });
 }
