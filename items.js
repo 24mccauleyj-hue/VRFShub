@@ -60,5 +60,17 @@ module.exports = {
   ],
   luke: [
     { id: 'boot_luke', name: 'LUKE galaxy boots', text: 'A whole galaxy, with a planet at the heel.' },
+    { id: 'boot_lukenova', name: 'LUKE nova boots', text: 'The same galaxy in violet.' },
+    { id: 'gloves_luke', name: 'LUKE gloves', text: 'A planet on the hand, LUKE on the cuff.' },
+    { id: 'hat_luke', name: 'LUKE bucket hat', text: 'Stars all round, a planet on top.' },
+    { id: 'hat_soda_luke', name: 'LUKE soda hat', text: 'Two cans of night sky.' },
+    { id: 'mask_eye_luke', name: 'LUKE eye mask', text: 'Blue light round the eyes.' },
+    { id: 'mask_gas_luke', name: 'LUKE gas mask', text: 'A planet on both filters.' },
+    { id: 'mask_snood_luke', name: 'LUKE snood', text: 'Thick folds of night sky.' },
+    { id: 'mask_balaclava_luke', name: 'LUKE balaclava', text: 'Only your eyes left.' },
+    { id: 'scarf_luke', name: 'LUKE scarf', text: 'LUKE on one end, the planet on the other.' },
+    { id: 'kit_luke', name: 'LUKE galaxy kit', text: 'Shirt and shorts from deep space.' },
+    { id: 'socks_luke', name: 'LUKE galaxy socks', text: 'LUKE down both sides.' },
+    { id: 'ball_luke', name: 'LUKE ball', text: 'LUKE on every star panel, light in the seams.' },
   ],
 };

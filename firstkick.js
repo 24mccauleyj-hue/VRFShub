@@ -21,6 +21,10 @@ const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const NAME = /^[A-Za-z0-9 .,!&'+#-]{2,22}$/; // letters the game can write
 const KEEP_MS = 30 * 1000;
 
+/* Bundles that belong to one player. The holder owns all of it without being sent anything, and every item can go to this many others, ever.
+   What the owner takes back can be given again. */
+const BUNDLES = { luke: { holder: 'G-872-405', each: 2 } };
+
 const itemsOf = (league) => (Object.hasOwn(itemList, league) ? itemList[league] : []);
 const findItem = (id) => Object.values(itemList).flat().find((x) => x.id === id);
 
@@ -138,7 +142,8 @@ async function sendItem(me, body) {
   const now = await load(true);
   const name = nameOf(now.names, item);
   const field = `${who.id}|${item.id}`;
-  if (now.items.get(who.id)?.has(item.id)) return { error: `${who.id} already has ${name}.` };
+  if (now.items.get(who.id)?.has(item.id) || holds(who.id, item.id)) return { error: `${who.id} already has ${name}.` };
+  if (!leftOf(now, item.id)) return { error: `All gifts of ${name} are gone.` };
   const number = Number(await redis.command('INCR', NEXT_KEY));
   if (Number(await redis.command('HSETNX', WAITING_KEY, field, String(number))) !== 1) return { error: `${name} for ${who.id} is already pending.` };
   const order = { number, key: me.key, league: me.league, by: me.name, player: who.id, item: item.id, itemName: name, link, at: Date.now(), status: 'pending', answer: '', answered: 0, got: 0, taken: 0 };
@@ -156,6 +161,8 @@ const decide = (body) => inLine(async () => {
   const field = `${order.player}|${order.item}`;
   if (body.status === 'accepted') {
     if (!findItem(order.item)) return { error: 'That item is not in the game any more.' };
+    const now = await load(true);
+    if (!now.items.get(order.player)?.has(order.item) && !leftOf(now, order.item)) return { error: `All gifts of ${order.itemName} are gone.` };
     const first = Number(await redis.command('HSETNX', GRANTS_KEY, field, String(order.number))) === 1;
     if (!first && String(await redis.command('HGET', GRANTS_KEY, field)) !== String(order.number)) return { error: `${order.player} already has it.` };
   }
@@ -171,7 +178,10 @@ const instant = (league) => INSTANT.has(league);
 /* Sent and accepted in one go. */
 async function giveItem(me, body) {
   const sent = await sendItem(me, body);
-  return sent.error ? sent : decide({ number: sent.order.number, status: 'accepted' });
+  if (sent.error) return sent;
+  const done = await decide({ number: sent.order.number, status: 'accepted' });
+  if (done.error) await decide({ number: sent.order.number, status: 'declined', answer: done.error }); // somebody was quicker: nothing stays waiting
+  return done;
 }
 
 /* What such a league still had waiting from before is cancelled. They can send it again. */
@@ -200,6 +210,21 @@ const takeBack = (number) => inLine(async () => {
   return { ok: true, order };
 });
 
+/* How many of an item can still be given away. Everything that is not in a bundle has no limit. */
+const bundleOf = (item) => Object.keys(BUNDLES).find((key) => itemsOf(key).some((x) => x.id === item));
+function leftOf(now, item) {
+  const key = bundleOf(item);
+  if (!key) return Infinity;
+  let gone = 0;
+  for (const [id, mine] of now.items) if (id !== BUNDLES[key].holder && mine.has(item)) gone += 1;
+  return Math.max(0, BUNDLES[key].each - gone);
+}
+const holds = (id, item) => { const key = bundleOf(item); return Boolean(key) && BUNDLES[key].holder === id; };
+async function bundle(key) {
+  const now = await load(true);
+  return itemsOf(key).map((x) => ({ id: x.id, name: nameOf(now.names, x), left: leftOf(now, x.id) }));
+}
+
 /* What the game asks. Only the game knows the long ID, so only then the order counts as arrived. */
 const told = new Set();
 async function forGame(body) {
@@ -216,8 +241,9 @@ async function forGame(body) {
       } catch { told.delete(number); }
     }
   }
-  const has = [...mine.keys()].filter(findItem);
+  const own = Object.keys(BUNDLES).filter((key) => BUNDLES[key].holder === who.id).flatMap((key) => itemsOf(key).map((x) => x.id));
+  const has = [...new Set([...mine.keys(), ...own])].filter(findItem);
   return { ok: true, badges: (now.people.get(who.id) || { badges: [] }).badges, items: has, names: has.map((id) => ({ id, name: nameOf(now.names, findItem(id)) })) };
 }
 
-module.exports = { itemsOf, shownItems, rename, people, setBadge, orders, sendItem, giveItem, instant, cancelWaiting, decide, takeBack, forGame, cleanId, badgesOf };
+module.exports = { itemsOf, shownItems, rename, people, setBadge, orders, sendItem, giveItem, bundle, instant, cancelWaiting, decide, takeBack, forGame, cleanId, badgesOf };

@@ -6,7 +6,7 @@
 const crypto = require('crypto');
 const redis = require('./redis');
 const kicks = require('./kicks');
-const { cleanId, badgesOf } = require('./firstkick');
+const { cleanId, badgesOf, bundle, giveItem } = require('./firstkick');
 
 const HEADSETS_KEY = 'firstkick:owner-headsets'; // hash of the headset's key -> { id, at }
 const CASES_KEY = 'firstkick:sanctions'; // "B-972-152" -> { name, banned, frozen }
@@ -168,6 +168,16 @@ async function fromMenu(body) {
     if (badge) await redis.command('HSET', WEAR_KEY, me.id, badge); else await redis.command('HDEL', WEAR_KEY, me.id);
     forgetMenus();
     return now({ ticket: lookTicket(me.id, me.id, body) });
+  }
+  /* The LUKE bundle. Everybody with OWNER MENU 2.0 can give it away, the BOD MENU can't. firstkick.js counts how many are left. */
+  if (body.act === 'luke' || body.act === 'gift') {
+    if (menu === 'bod') return { error: 'This menu can not give items.', menu };
+    if (body.act === 'luke') return now({ gifts: await bundle('luke') });
+    const to = cleanId(body.player);
+    if (!to) return { error: 'Pick a player.', menu };
+    if (!owner && to.id === me.id) return { error: "You can't give them to yourself.", menu };
+    const r = await giveItem({ key: 'luke', league: 'LUKE', name: owner ? 'Owner' : `${(await loadMenus()).people.get(me.id)?.name || 'OWNER MENU 2.0'} ${me.id}` }, { id: to.id, item: String(body.badge || ''), link: 'gift' });
+    return r.error ? { error: r.error, menu } : now({ gifts: await bundle('luke'), ticket: lookTicket(me.id, to.id, body) });
   }
   const who = cleanId(body.player);
   if (!['mute', 'unmute', 'freeze', 'unfreeze'].includes(body.act) || !who) return { error: 'That did not work.', menu };
