@@ -67,7 +67,7 @@ async function api(request, response, route) {
   if (call === 'POST /api/firstkick/badges') {
     const who = fk.cleanId(body.id);
     const [mine, state, menu] = await Promise.all([fk.forGame(body), sanctions.state(body), who && who.game ? sanctions.menuOf(who.id) : '']);
-    return answer(mine.error ? mine : { ...mine, badges: state.badges, banned: state.banned, frozen: state.frozen, muted: state.muted || 0, menu, style: state.style || 0, help: who.game ? help.codeFor(who.id) : '' });
+    return answer(mine.error ? mine : { ...mine, badges: state.badges, banned: state.banned, frozen: state.frozen, muted: state.muted || 0, menu, style: state.style || 0, super: Boolean(state.super), help: who.game ? help.codeFor(who.id) : '' });
   }
   if (call === 'POST /api/firstkick/state') return answer(await sanctions.state(body));
   if (call === 'POST /api/firstkick/meeting') return answer(sanctions.joinMeeting(body));

@@ -71,13 +71,21 @@ async function giveStyle(id, style) {
   stylesTurn += 1; styles = null;
 }
 
+/* Who may be faster than legs allow: the owner and OWNER MENU 2.0. Whoever holds a lobby asks this, so nobody can claim it for themselves. */
+let owners = null;
+let ownersAt = 0;
+async function superOf(id) {
+  if (!owners || Date.now() - ownersAt >= KEEP_MS) { owners = await ownerIds(); ownersAt = Date.now(); }
+  return owners.has(id) || (await menuOf(id)) === 'two';
+}
+
 /* What every game asks about a player: their badges too, so nobody can wear one they were not given. */
 async function state(body) {
   const who = cleanId(body.id);
   if (!who) return { error: "That isn't a player ID. It looks like B-972-152." };
-  const [cases, badges, style] = await Promise.all([load(), shownBadges(who.id), styleOf(who.id)]);
+  const [cases, badges, style, fast] = await Promise.all([load(), shownBadges(who.id), styleOf(who.id), superOf(who.id)]);
   const c = cases.get(who.id);
-  return { ok: true, banned: Boolean(c && c.banned), frozen: cold(c), muted: quiet(c), badges, style };
+  return { ok: true, banned: Boolean(c && c.banned), frozen: cold(c), muted: quiet(c), badges, style, super: fast };
 }
 
 let line = Promise.resolve();
@@ -100,7 +108,7 @@ const change = (id, name, act, by = '', minutes = 0) => inLine(async () => {
   return '';
 });
 
-/* ---------- Menus the owner gives to others: OWNER MENU 2.0 and the red BOD MENU. Both can mute, freeze and choose which of their own badges they show. Nothing else. ---------- */
+/* ---------- Menus the owner gives to others: OWNER MENU 2.0 and the red BOD MENU. Both can mute, freeze and choose which of their own badges they show. OWNER MENU 2.0 can also give LUKE gifts and start the events in STAFF_EVENTS. ---------- */
 let menus = null;
 let menusAt = 0;
 let menusTurn = 0;
@@ -178,6 +186,12 @@ async function fromMenu(body) {
     if (!owner && to.id === me.id) return { error: "You can't give them to yourself.", menu };
     const r = await giveItem({ key: 'luke', league: 'LUKE', name: owner ? 'Owner' : `${(await loadMenus()).people.get(me.id)?.name || 'OWNER MENU 2.0'} ${me.id}` }, { id: to.id, item: String(body.badge || ''), link: 'gift' });
     return r.error ? { error: r.error, menu } : now({ gifts: await bundle('luke'), ticket: lookTicket(me.id, to.id, body) });
+  }
+  /* Things everybody in the room sees. OWNER MENU 2.0 has only the ones on this list: no cat meeting, no phase, no rain of items. */
+  if (body.act === 'event') {
+    if (menu === 'bod' || (!owner && !STAFF_EVENTS.includes(body.kind))) return { error: 'This menu can not do that.', menu };
+    const r = callEvent(me.id, body);
+    return r.error ? { error: r.error, menu } : { ok: true, menu, ticket: r.ticket, wait: r.wait };
   }
   const who = cleanId(body.player);
   if (!['mute', 'unmute', 'freeze', 'unfreeze'].includes(body.act) || !who) return { error: 'That did not work.', menu };
@@ -263,7 +277,8 @@ function joinMeeting(body) {
 
 /* Everything else the owner can start for the people in the same lobby or match. Works like the meeting: the ticket says nothing by itself,
    every game asks here what it stands for and whether it is meant for its player. */
-const EVENTS = ['moon', 'lights', 'lava', 'stop', 'state', 'look', 'party', 'cheer', 'song'];
+const EVENTS = ['moon', 'lights', 'lava', 'stop', 'state', 'look', 'party', 'cheer', 'song', 'fireworks', 'giant', 'tiny', 'bounce', 'quake', 'disco'];
+const STAFF_EVENTS = ['stop', 'party', 'fireworks', 'giant', 'tiny', 'bounce', 'quake', 'disco'];
 const EVENT_OPEN_MS = 12 * 1000;
 const EVENT_START_MS = 2 * 1000;
 const events = new Map(); // ticket -> { kind, arg, by, at, players }
