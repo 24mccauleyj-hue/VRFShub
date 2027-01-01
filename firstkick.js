@@ -23,7 +23,7 @@ const KEEP_MS = 30 * 1000;
 
 /* Bundles that belong to one player. The holder owns all of it without being sent anything, and every item can go to this many others, ever.
    What the owner takes back can be given again. inGame: only given from the menu in the game, so the league page does not show or send it. */
-const BUNDLES = { luke: { holder: 'G-872-405', each: 2, inGame: true } };
+const BUNDLES = { luke: { holder: 'G-872-405', each: 2 } };
 const inGame = (league) => Boolean(Object.hasOwn(BUNDLES, league) && BUNDLES[league].inGame);
 
 /* This player has every item there is: those of all leagues and bundles, and the arcade shop (kicks.js). Nothing is written down, so new items come by themselves. */

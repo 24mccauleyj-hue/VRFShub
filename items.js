@@ -74,4 +74,9 @@ module.exports = {
     { id: 'ball_luke', name: 'LUKE ball', text: 'LUKE on every star panel, light in the seams.' },
     { id: 'ball_hannibal', name: 'HANNIBAL', text: 'A cat. He is a ball now, and he looks fine with it.' },
   ],
+  vrhl: [
+    { id: 'boot_vrhl', name: 'VRHL sunset boots', text: 'Blue sky down to orange, palms at the heel.' },
+    { id: 'mask_snood_vrhl', name: 'VRHL neck gaiter', text: 'Purple into red, the badge in front and a palm on each side.' },
+    { id: 'hat_hood_vrhl', name: 'VRHL hood', text: 'A loose hood round your head, zip under the chin. Goes over the neck gaiter.' },
+  ],
 };
