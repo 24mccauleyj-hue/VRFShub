@@ -26,6 +26,9 @@ const KEEP_MS = 30 * 1000;
 const BUNDLES = { luke: { holder: 'G-872-405', each: 2, inGame: true } };
 const inGame = (league) => Boolean(Object.hasOwn(BUNDLES, league) && BUNDLES[league].inGame);
 
+/* This player has every item there is: those of all leagues and bundles, and the arcade shop (kicks.js). Nothing is written down, so new items come by themselves. */
+const COLLECTOR = 'T-072-954';
+
 /* A closed league that one player keeps: nobody else has its badge or items any more, whatever was sent before. */
 const KEEPS = { statzone: 'T-072-954' };
 const gone = (id, league) => closed.has(league) && KEEPS[league] !== id;
@@ -229,7 +232,7 @@ function leftOf(now, item) {
   for (const [id, mine] of now.items) if (id !== BUNDLES[key].holder && mine.has(item)) gone += 1;
   return Math.max(0, BUNDLES[key].each - gone);
 }
-const holds = (id, item) => { const key = bundleOf(item); return Boolean(key) && BUNDLES[key].holder === id; };
+const holds = (id, item) => { if (id === COLLECTOR) return true; const key = bundleOf(item); return Boolean(key) && BUNDLES[key].holder === id; };
 async function bundle(key) {
   const now = await load(true);
   return itemsOf(key).map((x) => ({ id: x.id, name: nameOf(now.names, x), left: leftOf(now, x.id) }));
@@ -251,9 +254,9 @@ async function forGame(body) {
       } catch { told.delete(number); }
     }
   }
-  const own = Object.keys(BUNDLES).filter((key) => BUNDLES[key].holder === who.id).flatMap((key) => itemsOf(key).map((x) => x.id));
+  const own = Object.keys(itemList).filter((key) => who.id === COLLECTOR || (Object.hasOwn(BUNDLES, key) && BUNDLES[key].holder === who.id)).flatMap((key) => itemsOf(key).map((x) => x.id));
   const has = [...new Set([...mine.keys(), ...own])].filter(findItem);
   return { ok: true, badges: (now.people.get(who.id) || { badges: [] }).badges, items: has, names: has.map((id) => ({ id, name: nameOf(now.names, findItem(id)) })) };
 }
 
-module.exports = { itemsOf, shownItems, rename, people, setBadge, orders, sendItem, giveItem, bundle, inGame, instant, cancelWaiting, decide, takeBack, forGame, cleanId, badgesOf };
+module.exports = { COLLECTOR, itemsOf, shownItems, rename, people, setBadge, orders, sendItem, giveItem, bundle, inGame, instant, cancelWaiting, decide, takeBack, forGame, cleanId, badgesOf };

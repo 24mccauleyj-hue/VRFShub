@@ -5,7 +5,7 @@
 
 const crypto = require('crypto');
 const redis = require('./redis');
-const { cleanId } = require('./firstkick');
+const { cleanId, COLLECTOR } = require('./firstkick');
 
 const KEY = 'firstkick:kicks'; // "B-972-152" -> { b: balance, d: last daily, day, e: earned with games that day, i: [bought items], h: [[at, what, amount]] }
 const BEST = (game, level) => `firstkick:best:${game}:${level}`; // "B-972-152" -> { name, score, at }
@@ -59,11 +59,12 @@ async function read(id) {
   const raw = await redis.command('HGET', KEY, id);
   const p = { i: [], h: [], ...(raw ? JSON.parse(raw) : { b: START, d: 0, day: '', e: 0 }) };
   if (p.day !== today()) { p.day = today(); p.e = 0; }
+  Object.defineProperty(p, 'all', { value: id === COLLECTOR }); // has the whole shop. Not enumerable, so it is never saved
   return p;
 }
 const note = (p, what, amount) => { p.h = [...p.h, [Date.now(), what, amount]].slice(-HISTORY); };
 const write = (id, p) => redis.command('HSET', KEY, id, JSON.stringify(p));
-const view = (p, more) => ({ ok: true, kicks: p.b, daily: Math.max(0, Math.ceil((p.d + DAY_MS - Date.now()) / 1000)), left: Math.max(0, MOST_A_DAY - p.e), items: p.i, ...more });
+const view = (p, more) => ({ ok: true, kicks: p.b, daily: Math.max(0, Math.ceil((p.d + DAY_MS - Date.now()) / 1000)), left: Math.max(0, MOST_A_DAY - p.e), items: p.all ? Object.keys(ITEMS) : p.i, ...more });
 
 const claim = (id) => inLine(id, async () => {
   const p = await read(id);
@@ -77,7 +78,7 @@ const claim = (id) => inLine(id, async () => {
 const buy = (id, item) => inLine(id, async () => {
   if (!Object.hasOwn(ITEMS, item)) return { error: 'That is not for sale.' };
   const p = await read(id);
-  if (p.i.includes(item)) return view(p, { said: 'owned' });
+  if (p.all || p.i.includes(item)) return view(p, { said: 'owned' });
   if (p.b < ITEMS[item]) return view(p, { said: 'poor' });
   p.b -= ITEMS[item]; p.i.push(item); note(p, item, -ITEMS[item]);
   await write(id, p);
