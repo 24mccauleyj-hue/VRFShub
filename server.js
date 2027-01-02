@@ -11,6 +11,7 @@ const requests = require('./requests');
 const sanctions = require('./sanctions');
 const help = require('./help');
 const kicks = require('./kicks');
+const career = require('./career');
 
 const PORT = Number(process.env.PORT) || 3000;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ttf': 'font/ttf' };
@@ -56,7 +57,7 @@ async function api(request, response, route) {
   let body = {};
   if (post) {
     // Only a league that is logged in may send something as big as a picture.
-    let most = route.startsWith('/api/help') ? 8000 : 4000;
+    let most = route.startsWith('/api/help') || route === '/api/firstkick/career' ? 8000 : 4000;
     if (route === '/api/league/request') { const me = await auth.whoIs(request); if (me && me.role === 'league') most = 600 * 1024; }
     if (!own(request)) return send(response, 400, { ok: false, error: 'Bad request.' });
     try { body = await read(request, most); } catch { return send(response, 400, { ok: false, error: 'That request was not valid.' }); }
@@ -73,6 +74,7 @@ async function api(request, response, route) {
   if (call === 'POST /api/firstkick/meeting') return answer(sanctions.joinMeeting(body));
   if (call === 'POST /api/firstkick/event') return answer(sanctions.joinEvent(body));
   if (call === 'POST /api/firstkick/kicks') return answer(await kicks.forGame(body));
+  if (call === 'POST /api/firstkick/career') return answer(await career.forGame(body));
   if (call === 'POST /api/firstkick/menu') {
     const r = await sanctions.fromMenu(body);
     return send(response, r.error ? 403 : 200, r.error ? { ok: false, ...r } : r);

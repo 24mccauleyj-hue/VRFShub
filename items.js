@@ -15,6 +15,8 @@ module.exports = {
     { id: 'boot_ksl', name: 'KSL Fade boots', text: 'White to neon paint, with GYOKERES on the side.' },
     { id: 'hat_ksl', name: 'KSL bucket hat', text: 'Dripping KSL in front, GYOKERES on the brim.' },
     { id: 'mask_gas_ksl', name: 'KSL gas mask', text: 'Star filters, KSL in front and at the back.' },
+    { id: 'gloves_ksl', name: 'KSL Gyokeres gloves', text: 'Green and black paint, dripping KSL, GYOKERES on the back.' },
+    { id: 'ball_ksl', name: 'KSL Gyokeres ball', text: 'White leather, dripping KSL and GYOKERES.' },
   ],
   bfa: [],
   uvl: [
@@ -78,6 +80,9 @@ module.exports = {
     { id: 'boot_vrhl', name: 'VRHL sunset boots', text: 'Blue sky down to orange, palms at the heel.' },
     { id: 'mask_snood_vrhl', name: 'VRHL neck gaiter', text: 'Purple into red, the badge in front and a palm on each side.' },
     { id: 'hat_hood_vrhl', name: 'VRHL hood', text: 'A loose hood round your head, zip under the chin. Goes over the neck gaiter.' },
+    { id: 'boot_vrhlucl', name: 'VRHL star boots', text: 'Night sky down to red, glowing star lines, chrome pink sole.' },
+    { id: 'mask_goggles_vrhl', name: 'VRHL ski goggles', text: 'One big purple and red glass, the badge and a palm on the strap.' },
+    { id: 'ball_vrhl', name: 'VRHL star ball', text: 'Purple and red stars, the badge in front.' },
   ],
   fkl: [
     { id: 'boot_fkl', name: 'FKL gold boots', text: 'Gold lightning on black, a gold collar and a gold sole.' },
